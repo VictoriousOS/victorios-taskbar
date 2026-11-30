@@ -14,7 +14,7 @@ import org.kde.plasma.extras as PlasmaExtras
 
 import org.kde.taskmanager as TaskManager
 import org.kde.plasma.private.mpris as Mpris
-import plasma.applet.org.kde.plasma.taskmanager as TaskManagerApplet
+import plasma.applet.org.victorios.taskbar as TaskManagerApplet
 
 PlasmaExtras.Menu {
     id: menu
@@ -274,8 +274,10 @@ PlasmaExtras.Menu {
     PlasmaExtras.MenuItem {
         id: startNewInstanceItem
         visible: menu.get(TaskManager.AbstractTasksModel.CanLaunchNewInstance)
-        text: i18nc("action:inmenu", "Open New Window")
-        icon: "window-new"
+        // VictoriOS: Windows names the app here, with its icon
+        text: Plasmoid.configuration.windowsStyle && menu.get(TaskManager.AbstractTasksModel.AppName)
+            ? menu.get(TaskManager.AbstractTasksModel.AppName) : i18nc("action:inmenu", "Open New Window")
+        icon: Plasmoid.configuration.windowsStyle ? menu.get(Qt.DecorationRole) : "window-new"
 
         onClicked: tasksModel.requestNewInstance(menu.modelIndex)
     }
@@ -283,7 +285,7 @@ PlasmaExtras.Menu {
     PlasmaExtras.MenuItem {
         id: virtualDesktopsMenuItem
 
-        visible: virtualDesktopInfo.numberOfDesktops > 1
+        visible: !Plasmoid.configuration.windowsStyle && virtualDesktopInfo.numberOfDesktops > 1
             && (menu.visualParent && !menu.get(TaskManager.AbstractTasksModel.IsLauncher)
             && !menu.get(TaskManager.AbstractTasksModel.IsStartup)
             && menu.get(TaskManager.AbstractTasksModel.IsVirtualDesktopsChangeable))
@@ -371,7 +373,7 @@ PlasmaExtras.Menu {
      PlasmaExtras.MenuItem {
         id: activitiesDesktopsMenuItem
 
-        visible: activityInfo.numberOfRunningActivities > 1
+        visible: !Plasmoid.configuration.windowsStyle && activityInfo.numberOfRunningActivities > 1
             && (menu.visualParent && !menu.get(TaskManager.AbstractTasksModel.IsLauncher)
             && !menu.get(TaskManager.AbstractTasksModel.IsStartup))
 
@@ -493,7 +495,7 @@ PlasmaExtras.Menu {
 
         enabled: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon).toString() !== ""
 
-        text: i18nc("action:inmenu", "&Pin to Task Manager")
+        text: Plasmoid.configuration.windowsStyle ? i18nc("action:inmenu", "Pin to taskbar") : i18nc("action:inmenu", "&Pin to Task Manager")
         icon: "window-pin"
 
         function doesBelongToCurrentActivity(): bool {
@@ -591,7 +593,7 @@ PlasmaExtras.Menu {
                 && !launcherToggleAction.visible
                 && activityInfo.numberOfRunningActivities < 2)
 
-        text: i18nc("action:inmenu", "Unpin from Task Manager")
+        text: Plasmoid.configuration.windowsStyle ? i18nc("action:inmenu", "Unpin from taskbar") : i18nc("action:inmenu", "Unpin from Task Manager")
         icon: "window-unpin"
 
         onClicked: {
@@ -602,7 +604,7 @@ PlasmaExtras.Menu {
     PlasmaExtras.MenuItem {
         id: moreActionsMenuItem
 
-        visible: (menu.visualParent && !menu.get(TaskManager.AbstractTasksModel.IsLauncher) && !menu.get(TaskManager.AbstractTasksModel.IsStartup))
+        visible: !Plasmoid.configuration.windowsStyle && (menu.visualParent && !menu.get(TaskManager.AbstractTasksModel.IsLauncher) && !menu.get(TaskManager.AbstractTasksModel.IsStartup))
 
         enabled: visible
 
@@ -752,7 +754,7 @@ PlasmaExtras.Menu {
         property PlasmaCore.Action configureAction: null
 
         enabled: configureAction && configureAction.enabled
-        visible: configureAction && configureAction.visible
+        visible: !Plasmoid.configuration.windowsStyle && configureAction && configureAction.visible
 
         text: configureAction ? configureAction.text : ""
         icon: configureAction ? configureAction.icon : ""
@@ -766,7 +768,7 @@ PlasmaExtras.Menu {
         property PlasmaCore.Action editModeAction: null
 
         enabled: editModeAction && editModeAction.enabled
-        visible: editModeAction && editModeAction.visible
+        visible: !Plasmoid.configuration.windowsStyle && editModeAction && editModeAction.visible
 
         text: editModeAction ? editModeAction.text : ""
         icon: editModeAction ? editModeAction.icon : ""
@@ -784,7 +786,9 @@ PlasmaExtras.Menu {
 
         enabled: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsClosable)
 
-        text: menu.get(TaskManager.AbstractTasksModel.IsGroupParent) ? i18nc("@action:inmenu", "&Close All") : i18nc("@action:inmenu", "&Close")
+        text: Plasmoid.configuration.windowsStyle
+            ? (menu.get(TaskManager.AbstractTasksModel.IsGroupParent) ? i18nc("@action:inmenu", "Close all windows") : i18nc("@action:inmenu", "Close window"))
+            : (menu.get(TaskManager.AbstractTasksModel.IsGroupParent) ? i18nc("@action:inmenu", "&Close All") : i18nc("@action:inmenu", "&Close"))
         icon: "window-close"
 
         onClicked: {

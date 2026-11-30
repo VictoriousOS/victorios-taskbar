@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{"Name": "VictoriOS contributors"}],
+        "Category": "Windows and Tasks",
+        "Description": "Task View: all open windows and desktops at a glance",
+        "EnabledByDefault": true,
+        "Icon": "view-app-grid",
+        "Id": "org.victorios.taskview",
+        "License": "GPL-2.0+",
+        "Name": "Task View"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

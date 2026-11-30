@@ -17,8 +17,10 @@ KCMUtils.SimpleKCM {
 
     readonly property bool plasmaPaAvailable: Qt.createComponent("PulseAudio.qml").status === Component.Ready
     readonly property bool plasmoidVertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
-    readonly property bool iconOnly: Plasmoid.pluginName === "org.kde.plasma.icontasks"
+    readonly property bool iconOnly: combineButtons.currentIndex === 0
 
+    property alias cfg_combineButtons: combineButtons.currentIndex
+    property alias cfg_windowsStyle: windowsStyle.checked
     property alias cfg_showToolTips: showToolTips.checked
     property alias cfg_highlightWindows: highlightWindows.checked
     property bool cfg_indicateAudioStreams
@@ -44,6 +46,26 @@ KCMUtils.SimpleKCM {
         }
     }
     Kirigami.FormLayout {
+        // VictoriOS: Windows' taskbar settings
+        QQC2.ComboBox {
+            id: combineButtons
+            Kirigami.FormData.label: i18nc("@label:listbox", "Combine taskbar buttons:")
+            model: [
+                i18nc("@item:inlistbox combine taskbar buttons", "Always, hide labels"),
+                i18nc("@item:inlistbox combine taskbar buttons", "When taskbar is full"),
+                i18nc("@item:inlistbox combine taskbar buttons", "Never"),
+            ]
+        }
+
+        QQC2.CheckBox {
+            id: windowsStyle
+            text: i18nc("@option:check", "Draw buttons like Windows (accent line under running apps)")
+        }
+
+        Item {
+            Kirigami.FormData.isSection: true
+        }
+
         QQC2.CheckBox {
             id: showToolTips
             Kirigami.FormData.label: i18nc("@label for several checkboxes", "General:")

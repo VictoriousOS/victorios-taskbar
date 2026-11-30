@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{"Name": "VictoriOS contributors"}],
+        "Category": "Application Launchers",
+        "Description": "The Start button: opens the Start menu; right-click for the quick links menu",
+        "EnabledByDefault": true,
+        "Icon": "start-here",
+        "Id": "org.victorios.startbutton",
+        "License": "GPL-2.0+",
+        "Name": "Start"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.launchermenu"]
+}

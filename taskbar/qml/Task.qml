@@ -15,7 +15,7 @@ import org.kde.ksvg as KSvg
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
-import plasma.applet.org.kde.plasma.taskmanager as TaskManagerApplet
+import plasma.applet.org.victorios.taskbar as TaskManagerApplet
 import org.kde.plasma.plasmoid
 
 PlasmaCore.ToolTipArea {
@@ -235,7 +235,7 @@ PlasmaCore.ToolTipArea {
 
     onSmartLauncherEnabledChanged: {
         if (smartLauncherEnabled && !smartLauncherItem) {
-            const component = Qt.createComponent("plasma.applet.org.kde.plasma.taskmanager", "SmartLauncherItem");
+            const component = Qt.createComponent("plasma.applet.org.victorios.taskbar", "SmartLauncherItem");
             const smartLauncher = component.createObject(task);
             component.destroy();
 
@@ -287,6 +287,15 @@ PlasmaCore.ToolTipArea {
         return inPopup
             ? tasksModel.makeModelIndex(groupDialog.visualParent.index, index)
             : tasksModel.makeModelIndex(index);
+    }
+
+    // VictoriOS: Shift+right-click opens the window's own menu (Windows' system menu)
+    property bool shiftMenu: false
+
+    function showWindowMenu(): void {
+        task.hideImmediately();
+        contextMenu = tasksRoot.createWindowMenu(task, modelIndex()) as WindowMenu;
+        contextMenu.show();
     }
 
     function showContextMenu(args: var): void {
@@ -397,16 +406,26 @@ PlasmaCore.ToolTipArea {
     }
 
     TapHandler {
+        id: rightTapHandler
         acceptedButtons: Qt.RightButton
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
         gesturePolicy: TapHandler.WithinBounds // Release grab when menu appears
-        onPressedChanged: if (pressed) contextMenuTimer.start()
+        onPressedChanged: if (pressed) {
+            task.shiftMenu = (rightTapHandler.point.modifiers & Qt.ShiftModifier) !== 0;
+            contextMenuTimer.start();
+        }
     }
 
     Timer {
         id: contextMenuTimer
         interval: 0
-        onTriggered: menuTapHandler.longPressed()
+        onTriggered: {
+            if (task.shiftMenu && !task.inPopup && Plasmoid.configuration.windowsStyle) {
+                task.showWindowMenu();
+            } else {
+                menuTapHandler.longPressed();
+            }
+        }
     }
 
     TapHandler {
@@ -467,6 +486,9 @@ PlasmaCore.ToolTipArea {
         }
 
         imagePath: "widgets/tasks"
+        // VictoriOS: in Windows style the button is drawn by WindowsButton below; the frame
+        // stays (invisible) for its margins and the drag handler
+        opacity: (Plasmoid.configuration.windowsStyle && !task.inPopup) ? 0 : 1
         property bool isHovered: task.highlighted && Plasmoid.configuration.taskHoverEffect
         property string basePrefix: "normal"
         prefix: isHovered ? TaskManagerApplet.TaskTools.taskPrefixHovered(basePrefix, Plasmoid.location) : TaskManagerApplet.TaskTools.taskPrefix(basePrefix, Plasmoid.location)
@@ -513,6 +535,12 @@ PlasmaCore.ToolTipArea {
                 }
             }
         }
+    }
+
+    WindowsButton {
+        anchors.fill: frame
+        task: task
+        visible: Plasmoid.configuration.windowsStyle && !task.inPopup
     }
 
     Loader {

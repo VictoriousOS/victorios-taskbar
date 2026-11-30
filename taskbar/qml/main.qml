@@ -18,7 +18,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.workspace.trianglemousefilter
 
 import org.kde.taskmanager as TaskManager
-import plasma.applet.org.kde.plasma.taskmanager as TaskManagerApplet
+import plasma.applet.org.victorios.taskbar as TaskManagerApplet
 import org.kde.plasma.workspace.dbus as DBus
 
 PlasmoidItem {
@@ -32,12 +32,13 @@ PlasmoidItem {
 
     readonly property bool shouldShrinkToZero: tasksModel.count === 0
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
-    readonly property bool iconsOnly: Plasmoid.pluginName === "org.kde.plasma.icontasks"
+    readonly property bool iconsOnly: (Plasmoid.configuration.combineButtons === 0)
 
     property Task toolTipOpenedByClick
     property Task toolTipAreaItem
 
     readonly property Component contextMenuComponent: Qt.createComponent("ContextMenu.qml")
+    readonly property Component windowMenuComponent: Qt.createComponent("WindowMenu.qml")
     readonly property Component pulseAudioComponent: Qt.createComponent("PulseAudio.qml")
 
     property alias taskList: taskList
@@ -175,9 +176,10 @@ PlasmoidItem {
             return true;
         }
 
-        groupMode: groupModeEnumValue(Plasmoid.configuration.groupingStrategy)
+        groupMode: Plasmoid.configuration.combineButtons === 2 ? groupModeEnumValue(0)
+                                                              : groupModeEnumValue(Plasmoid.configuration.groupingStrategy)
         groupInline: !Plasmoid.configuration.groupPopups && !tasks.iconsOnly
-        groupingWindowTasksThreshold: (Plasmoid.configuration.onlyGroupWhenFull && !tasks.iconsOnly
+        groupingWindowTasksThreshold: (Plasmoid.configuration.combineButtons === 1 && !tasks.iconsOnly
             ? TaskManagerApplet.LayoutMetrics.optimumCapacity(tasks.width, tasks.height) + 1 : -1)
 
         onLauncherListChanged: {
@@ -547,6 +549,10 @@ PlasmoidItem {
             backend,
         });
         return contextMenuComponent.createObject(rootTask, initialArgs);
+    }
+
+    function createWindowMenu(rootTask, modelIndex) {
+        return windowMenuComponent.createObject(rootTask, { visualParent: rootTask, modelIndex, backend });
     }
 
     function shouldBeMirrored(reverseMode, layoutDirection, vertical): bool {

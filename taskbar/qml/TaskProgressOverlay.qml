@@ -10,7 +10,7 @@ import QtQuick.Templates as T
 import org.kde.ksvg as KSvg
 import org.kde.plasma.plasmoid
 
-import plasma.applet.org.kde.plasma.taskmanager as TaskManagerApplet
+import plasma.applet.org.victorios.taskbar as TaskManagerApplet
 
 T.ProgressBar {
     id: control
@@ -33,8 +33,18 @@ T.ProgressBar {
 
         clip: true
 
+        // VictoriOS: Windows fills the button with green as the progress goes
+        Rectangle {
+            visible: Plasmoid.configuration.windowsStyle
+            anchors.left: parent.left
+            width: parent.width * control.position
+            height: parent.height
+            color: Qt.rgba(0.02, 0.69, 0.15, 0.45)
+        }
+
         KSvg.FrameSvgItem {
             id: progressFrame
+            visible: !Plasmoid.configuration.windowsStyle
 
             anchors.left: parent.left
             width: parent.width * control.position

@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/LayoutTemplate",
+    "KPlugin": {
+        "Authors": [{"Name": "VictoriOS contributors"}],
+        "Description": "A bottom panel like the Windows 11 taskbar: Start, search, Task View and apps in the middle; notification area and clock on the right",
+        "Icon": "user-desktop",
+        "Id": "org.victorios.taskbar.windows11",
+        "License": "GPL-2.0+",
+        "Name": "Windows 11 taskbar"
+    },
+    "X-Plasma-ContainmentCategories": ["panel"],
+    "X-Plasma-Shell": "org.kde.plasma.desktop"
+}

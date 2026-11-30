@@ -1,0 +1,71 @@
+#!/bin/sh
+# Build and install victorios-taskbar in Ubuntu 26.04 with Plasma, then load each applet in a
+# real Plasma (plasmawindowed) under KWin on a virtual display, with a few windows open.
+# Fails on any QML error from our applets; screenshots go to shots/.
+#   docker run --rm -v "$PWD:/src" -w /src ubuntu:26.04 sh tests/ci-test.sh
+set -eu
+export DEBIAN_FRONTEND=noninteractive
+step() { printf '\n== %s\n' "$*"; }
+fail() { echo "FAIL: $*" >&2; exit 1; }
+HERE=$(pwd)
+
+step "build"
+apt-get update -qq >/dev/null
+# shellcheck disable=SC2046
+apt-get install -y -qq $(cat deps.txt) >/tmp/apt.log 2>&1 || { tail -20 /tmp/apt.log; fail "build deps"; }
+sh build-deb.sh /tmp/dist >/tmp/build.log 2>&1 || { tail -40 /tmp/build.log; fail "build"; }
+
+step "install with Plasma"
+apt-get install -y -qq /tmp/dist/victorios-taskbar_*_amd64.deb plasma-workspace plasma-desktop kwin-x11 \
+    xvfb xauth x11-apps imagemagick dbus-x11 breeze-icon-theme fonts-noto-core \
+    >/tmp/apt.log 2>&1 || { tail -30 /tmp/apt.log; fail "install"; }
+for a in startbutton search taskview showdesktop; do
+    [ -f "/usr/share/plasma/plasmoids/org.victorios.$a/metadata.json" ] || fail "applet $a missing"
+done
+find /usr/lib -name org.victorios.taskbar.so | grep -q . || fail "taskbar plugin missing"
+[ -x /usr/libexec/victorios-taskbar/arrange ] || fail "arrange helper"
+sh -n /usr/libexec/victorios-taskbar/arrange || fail "arrange helper syntax"
+
+step "load each applet in Plasma (plasmawindowed, KWin on a virtual display)"
+mkdir -p "$HERE/shots"
+cat > /tmp/session.sh <<'EOF'
+#!/bin/sh
+# inside xvfb-run and a D-Bus session
+kwin_x11 --replace >/tmp/kwin.log 2>&1 &
+sleep 4
+xclock -geometry 300x200+600+100 & xeyes -geometry 300x200+650+350 & xlogo -geometry 200x200+200+120 &
+sleep 2
+for applet in org.victorios.taskbar org.victorios.startbutton org.victorios.search org.victorios.taskview org.victorios.showdesktop; do
+    QT_QPA_PLATFORM=xcb plasmawindowed "$applet" >"/tmp/$applet.log" 2>&1 &
+    pid=$!
+    sleep 8
+    import -window root "/tmp/$applet.png" 2>/dev/null || true
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+done
+EOF
+chmod +x /tmp/session.sh
+xvfb-run -a -s "-screen 0 1280x720x24" dbus-run-session /tmp/session.sh || true
+bad=0
+for applet in org.victorios.taskbar org.victorios.startbutton org.victorios.search org.victorios.taskview org.victorios.showdesktop; do
+    log=/tmp/$applet.log
+    # QML errors in our own files (Plasma itself may warn about other things in a bare session)
+    if grep -E "org[./]victorios[^ ]*\.(qml|js)" "$log" | grep -Eiq "error|is not a type|is not defined|cannot assign|unavailable|non-existent|failed"; then
+        echo "--- $applet"; grep -E "org[./]victorios" "$log" | head -20
+        bad=1
+    else
+        echo "ok   $applet"
+    fi
+    [ -s "/tmp/$applet.png" ] && cp "/tmp/$applet.png" "$HERE/shots/$applet.png"
+done
+[ "$bad" = 0 ] || fail "QML errors in the applets"
+
+step "the Windows 10 layout template"
+python3 -c 'import json; json.load(open("/usr/share/plasma/layout-templates/org.victorios.taskbar.windows10/metadata.json"))' \
+    || fail "layout metadata"
+for w in org.victorios.startbutton org.victorios.search org.victorios.taskview org.victorios.taskbar \
+         org.kde.plasma.systemtray org.kde.plasma.digitalclock org.victorios.showdesktop; do
+    grep -q "\"$w\"" /usr/share/plasma/layout-templates/org.victorios.taskbar.windows10/contents/layout.js || fail "layout lacks $w"
+done
+
+printf '\nALL OK\n'

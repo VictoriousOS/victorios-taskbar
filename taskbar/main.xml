@@ -6,6 +6,14 @@
   <kcfgfile name=""/>
 
   <group name="General">
+    <entry name="combineButtons" type="Int">
+      <label>Windows' "Combine taskbar buttons": 0 = always, hide labels; 1 = when the taskbar is full; 2 = never.</label>
+      <default>0</default>
+    </entry>
+    <entry name="windowsStyle" type="Bool">
+      <label>Draw task buttons the way Windows 10 does (accent line under running apps, highlighted active app) instead of with the Plasma style.</label>
+      <default>true</default>
+    </entry>
     <entry name="showOnlyCurrentScreen" type="Bool">
       <label>Whether to show only window tasks that are on the same screen as the widget.</label>
       <default>false</default>
@@ -32,7 +40,7 @@
     </entry>
     <entry name="groupedTaskVisualization" type="Enum">
       <label>What happens when clicking on a grouped task: 0 = cycle through grouped tasks, 1 = try to show tooltips, 2 = try to show present Windows effect, 3 = show textual list (AKA group dialog)</label>
-      <default>0</default>
+      <default>1</default>
     </entry>
     <entry name="groupPopups" type="Bool">
       <label>Whether groups are to be reduced to a single task button and expand into a popup or task buttons are grouped on the widget itself.</label>
@@ -104,7 +112,7 @@
     </entry>
     <entry name="launchers" type="StringList">
       <label>The list of launcher tasks on the widget. Usually .desktop file or executable URLs. Special URLs such as preferred://browser that expand to default applications are supported.</label>
-      <default>applications:systemsettings.desktop,applications:org.kde.discover.desktop,preferred://filemanager,preferred://browser</default>
+      <default>preferred://filemanager,preferred://browser,applications:org.kde.discover.desktop</default>
     </entry>
     <entry name="middleClickAction" type="Enum">
       <label>What to do on middle-mouse click on a task button.</label>

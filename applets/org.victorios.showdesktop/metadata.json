@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{"Name": "VictoriOS contributors"}],
+        "Category": "Windows and Tasks",
+        "Description": "The thin strip at the end of the taskbar that shows the desktop",
+        "EnabledByDefault": true,
+        "Icon": "user-desktop",
+        "Id": "org.victorios.showdesktop",
+        "License": "GPL-2.0+",
+        "Name": "Show desktop strip"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

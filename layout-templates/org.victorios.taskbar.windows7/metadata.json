@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/LayoutTemplate",
+    "KPlugin": {
+        "Authors": [{"Name": "VictoriOS contributors"}],
+        "Description": "A bottom panel like the Windows 7 taskbar: Start, apps, notification area, clock, show desktop",
+        "Icon": "user-desktop",
+        "Id": "org.victorios.taskbar.windows7",
+        "License": "GPL-2.0+",
+        "Name": "Windows 7 taskbar"
+    },
+    "X-Plasma-ContainmentCategories": ["panel"],
+    "X-Plasma-Shell": "org.kde.plasma.desktop"
+}

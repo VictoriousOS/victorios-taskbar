@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{"Name": "VictoriOS contributors"}],
+        "Category": "Application Launchers",
+        "Description": "The taskbar search box: type here to search apps, settings and files",
+        "EnabledByDefault": true,
+        "Icon": "search",
+        "Id": "org.victorios.search",
+        "License": "GPL-2.0+",
+        "Name": "Search box"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,35 @@
+cmake_minimum_required(VERSION 3.20)
+project(victorios-taskbar VERSION 0.1.0)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(ECM 6.0 REQUIRED NO_MODULE)
+set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+include(KDEInstallDirs)
+include(KDECMakeSettings)
+include(KDECompilerSettings NO_POLICY_SCOPE)
+include(ECMQtDeclareLoggingCategory)
+
+find_package(Qt6 REQUIRED COMPONENTS Core Qml Quick)
+find_package(KF6 REQUIRED COMPONENTS Config I18n KIO Notifications Service WindowSystem Package)
+find_package(Plasma REQUIRED)
+find_package(PlasmaActivities REQUIRED)
+find_package(PlasmaActivitiesStats REQUIRED)
+find_package(KSysGuard REQUIRED)
+find_package(LibNotificationManager REQUIRED)
+
+# the taskbar itself: a fork of Plasma's task manager (C++ and QML)
+add_subdirectory(taskbar)
+
+# the buttons around it (QML only)
+foreach(applet startbutton search taskview showdesktop)
+    plasma_install_package(applets/org.victorios.${applet} org.victorios.${applet})
+endforeach()
+
+# the Windows 10 panel layout
+install(DIRECTORY layout-templates/org.victorios.taskbar.windows10
+        DESTINATION ${KDE_INSTALL_DATADIR}/plasma/layout-templates)
+
+# helper for Shift+right-click > Cascade / Stacked / Side by side
+install(PROGRAMS libexec/arrange DESTINATION libexec/victorios-taskbar)

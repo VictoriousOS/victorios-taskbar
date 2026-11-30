@@ -1,0 +1,122 @@
+/*
+    SPDX-FileCopyrightText: 2026 VictoriOS contributors
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+// The Start button. Click: the VictoriOS Start menu (winnux-startmenu), or Plasma's own
+// launcher when that isn't installed. Right-click: Windows 10's quick links menu (Win+X),
+// with the VictoriOS equivalent of each item.
+
+import QtQuick
+import QtQuick.Layouts
+
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.extras as PlasmaExtras
+import org.kde.plasma.plasmoid
+import org.kde.plasma.plasma5support as P5Support
+
+PlasmoidItem {
+    id: root
+
+    preferredRepresentation: fullRepresentation
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    Plasmoid.constraintHints: Plasmoid.CanFillArea
+
+    readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+
+    // Run a command line without waiting for it.
+    P5Support.DataSource {
+        id: exec
+        engine: "executable"
+        onNewData: (source, data) => disconnectSource(source)
+    }
+    function run(cmd: string): void {
+        exec.connectSource(cmd);
+    }
+    // the first command of several that exists
+    function runFirst(...cmds): void {
+        run("sh -c '" + cmds.map(c => "command -v " + c.split(" ")[0] + " >/dev/null && exec " + c).join(" || ") + "'");
+    }
+    function kwinShortcut(name: string): void {
+        run("dbus-send --session --type=method_call --dest=org.kde.kglobalaccel /component/kwin "
+            + "org.kde.kglobalaccel.Component.invokeShortcut string:'" + name + "'");
+    }
+    function openStart(): void {
+        run("sh -c 'command -v winnux-startmenu >/dev/null && exec winnux-startmenu --toggle --input button "
+            + "|| exec dbus-send --session --type=method_call --dest=org.kde.plasmashell /PlasmaShell "
+            + "org.kde.PlasmaShell.activateLauncherMenu'");
+    }
+
+    fullRepresentation: MouseArea {
+        id: button
+        Layout.minimumWidth: root.vertical ? -1 : Math.round(height * 1.2)
+        Layout.minimumHeight: root.vertical ? Math.round(width * 0.85) : -1
+        Layout.preferredWidth: Layout.minimumWidth
+        Layout.preferredHeight: Layout.minimumHeight
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) {
+                quickLinks.openRelative();
+            } else {
+                root.openStart();
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            readonly property color ink: Kirigami.Theme.textColor
+            color: Qt.rgba(ink.r, ink.g, ink.b, button.pressed ? 0.06 : button.containsMouse ? 0.12 : 0)
+            Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+        }
+
+        Kirigami.Icon {
+            anchors.centerIn: parent
+            width: Math.round(Math.min(parent.width, parent.height) * 0.55)
+            height: width
+            source: "start-here"
+            active: button.containsMouse
+            scale: button.pressed ? 0.9 : 1
+            Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+        }
+
+        PlasmaExtras.Menu {
+            id: quickLinks
+            visualParent: button
+            placement: PlasmaExtras.Menu.TopPosedLeftAlignedPopup
+
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Apps and Features"); icon: "victorios-hub"; onClicked: root.runFirst("victorios-hub", "plasma-discover") }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Power Options"); icon: "preferences-system-power"; onClicked: root.runFirst("victorios-control --applet power", "kcmshell6 kcm_powerdevilprofilesconfig") }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "System"); icon: "computer"; onClicked: root.runFirst("victorios-control sysinfo", "kinfocenter") }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Device Manager"); icon: "preferences-devices-tree"; onClicked: root.runFirst("victorios-control devices", "kinfocenter") }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Network Connections"); icon: "network-wired"; onClicked: root.runFirst("kcmshell6 kcm_networkmanagement") }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Disk Management"); icon: "partitionmanager"; onClicked: root.runFirst("partitionmanager", "gnome-disks") }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Computer Management"); icon: "preferences-system"; onClicked: root.runFirst("victorios-control admintools", "systemsettings") }
+            PlasmaExtras.MenuItem { separator: true }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Terminal"); icon: "utilities-terminal"; onClicked: root.runFirst("konsole", "x-terminal-emulator") }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Terminal (Admin)"); icon: "utilities-terminal"; onClicked: root.runFirst("konsole -e pkexec bash", "x-terminal-emulator -e pkexec bash") }
+            PlasmaExtras.MenuItem { separator: true }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Task Manager"); icon: "utilities-system-monitor"; onClicked: root.runFirst("plasma-systemmonitor", "ksysguard") }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Settings"); icon: "preferences-system"; onClicked: root.runFirst("victorios-control", "systemsettings") }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "File Explorer"); icon: "system-file-manager"; onClicked: root.run("xdg-open \"$HOME\"") }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Search"); icon: "search"; onClicked: root.openStart() }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Run"); icon: "system-run"; onClicked: root.runFirst("winnux-startmenu --run", "krunner") }
+            PlasmaExtras.MenuItem { separator: true }
+            PlasmaExtras.MenuItem {
+                id: powerItem
+                text: i18nc("@action:inmenu quick links", "Shut down or sign out")
+                icon: "system-shutdown"
+                readonly property PlasmaExtras.Menu sub: PlasmaExtras.Menu {
+                    visualParent: powerItem.action
+                    PlasmaExtras.MenuItem { text: i18nc("@action:inmenu", "Sign out"); icon: "system-log-out"; onClicked: root.run("dbus-send --session --type=method_call --dest=org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptLogout") }
+                    PlasmaExtras.MenuItem { text: i18nc("@action:inmenu", "Sleep"); icon: "system-suspend"; onClicked: root.run("systemctl suspend") }
+                    PlasmaExtras.MenuItem { text: i18nc("@action:inmenu", "Shut down"); icon: "system-shutdown"; onClicked: root.run("dbus-send --session --type=method_call --dest=org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptShutDown") }
+                    PlasmaExtras.MenuItem { text: i18nc("@action:inmenu", "Restart"); icon: "system-reboot"; onClicked: root.run("dbus-send --session --type=method_call --dest=org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptReboot") }
+                }
+            }
+            PlasmaExtras.MenuItem { text: i18nc("@action:inmenu quick links", "Desktop"); icon: "user-desktop"; onClicked: root.kwinShortcut("Show Desktop") }
+        }
+    }
+}

@@ -1,6 +1,14 @@
+# The VictoriOS taskbar: KDE Plasma's task manager (plasma-desktop v6.6.7, see UPSTREAM)
+# as a standalone applet, org.victorios.taskbar, next to the stock ones.
 add_definitions(-DTRANSLATION_DOMAIN=\"plasma_applet_org.kde.plasma.taskmanager\")
 
-plasma_add_applet(org.kde.plasma.taskmanager
+kconfig_add_kcfg_files(KCFG_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/kactivitymanagerd_plugins_settings.kcfgc)
+ecm_qt_declare_logging_category(LOG_SRCS
+    HEADER log_settings.h
+    IDENTIFIER TASKMANAGER_DEBUG
+    CATEGORY_NAME org.victorios.taskbar)
+
+plasma_add_applet(org.victorios.taskbar
     QML_SOURCES
         qml/AudioStream.qml
         qml/Badge.qml
@@ -23,6 +31,8 @@ plasma_add_applet(org.kde.plasma.taskmanager
         qml/ToolTipDelegate.qml
         qml/ToolTipInstance.qml
         qml/ToolTipWindowMouseArea.qml
+        qml/WindowMenu.qml
+        qml/WindowsButton.qml
         qml/code/LayoutMetrics.js
         qml/code/TaskTools.js
     CPP_SOURCES
@@ -33,29 +43,23 @@ plasma_add_applet(org.kde.plasma.taskmanager
         main.xml
     GENERATE_APPLET_CLASS
 )
+target_sources(org.victorios.taskbar PRIVATE ${KCFG_SRCS} ${LOG_SRCS})
+target_include_directories(org.victorios.taskbar PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
-kconfig_add_kcfg_files(org.kde.plasma.taskmanager ${CMAKE_SOURCE_DIR}/kcms/recentFiles/kactivitymanagerd_plugins_settings.kcfgc)
-
-ecm_qt_declare_logging_category(org.kde.plasma.taskmanager
-    HEADER log_settings.h
-    IDENTIFIER TASKMANAGER_DEBUG
-    CATEGORY_NAME org.kde.plasma.taskmanager)
-
-# FIXME Cleanup no longer used libs.
-target_link_libraries(org.kde.plasma.taskmanager PRIVATE
-                      Qt::Core
-                      Qt::Qml
-                      Qt::Quick
-                      Plasma::Activities
-                      Plasma::ActivitiesStats
-                      KF6::ConfigGui
-                      KF6::I18n
-                      KF6::KIOCore
-                      KF6::KIOGui
-                      KF6::KIOFileWidgets # KFilePlacesModel
-                      KF6::Notifications # KNotificationJobUiDelegate
-                      Plasma::Plasma
-                      KSysGuard::ProcessCore
-                      KF6::Service
-                      KF6::WindowSystem
-                      PW::LibNotificationManager)
+target_link_libraries(org.victorios.taskbar PRIVATE
+    Qt::Core
+    Qt::Qml
+    Qt::Quick
+    Plasma::Activities
+    Plasma::ActivitiesStats
+    KF6::ConfigGui
+    KF6::I18n
+    KF6::KIOCore
+    KF6::KIOGui
+    KF6::KIOFileWidgets
+    KF6::Notifications
+    Plasma::Plasma
+    KSysGuard::ProcessCore
+    KF6::Service
+    KF6::WindowSystem
+    PW::LibNotificationManager)

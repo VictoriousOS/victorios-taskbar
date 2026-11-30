@@ -1,0 +1,61 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 VictoriOS contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Arrange an app's windows like Windows' taskbar does on Shift+right-click:
+#   arrange cascade|stacked|side-by-side WINDOW-ID...
+# The IDs are the task manager's window IDs (KWin's internal UUIDs on Wayland, X11 window
+# numbers on X11). KWin does the moving: this loads a one-off KWin script over D-Bus,
+# runs it and unloads it again.
+set -eu
+mode=${1:?mode}; shift
+[ $# -gt 0 ] || exit 0
+case "$mode" in cascade|stacked|side-by-side) ;; *) echo "unknown mode $mode" >&2; exit 2 ;; esac
+
+ids=""
+for id in "$@"; do
+    case "$id" in *[!A-Za-z0-9{}-]*) echo "bad window id $id" >&2; exit 2 ;; esac
+    ids="$ids\"$id\","
+done
+
+dir=${XDG_RUNTIME_DIR:-/tmp}
+name=victorios-arrange-$$
+script=$dir/$name.js
+trap 'rm -f "$script"' EXIT
+cat > "$script" <<EOF
+// one-off: arrange windows ($mode)
+const ids = [${ids%,}];
+const mode = "$mode";
+const all = workspace.windowList ? workspace.windowList() : workspace.clientList();
+const wins = ids.map(id => all.find(w => String(w.internalId).replace(/[{}]/g, "") === id.replace(/[{}]/g, "")
+                                       || String(w.windowId) === id)).filter(w => w);
+if (wins.length) {
+    const area = workspace.clientArea(KWin.MaximizeArea, wins[0]);
+    const n = wins.length;
+    wins.forEach((w, i) => {
+        w.minimized = false;
+        if (w.setMaximize) w.setMaximize(false, false);
+        let g;
+        if (mode === "cascade") {
+            const step = 32, width = Math.round(area.width * 0.6), height = Math.round(area.height * 0.6);
+            g = {x: area.x + step * i, y: area.y + step * i, width: width, height: height};
+        } else if (mode === "stacked") {
+            const h = Math.floor(area.height / n);
+            g = {x: area.x, y: area.y + h * i, width: area.width, height: h};
+        } else {
+            const wd = Math.floor(area.width / n);
+            g = {x: area.x + wd * i, y: area.y, width: wd, height: area.height};
+        }
+        w.frameGeometry = g;
+    });
+    workspace.activeWindow = wins[wins.length - 1];
+}
+EOF
+
+reply=$(dbus-send --session --print-reply --dest=org.kde.KWin /Scripting \
+    org.kde.kwin.Scripting.loadScript string:"$script" string:"$name")
+num=$(printf '%s\n' "$reply" | sed -n 's/.*int32 \([0-9-]*\).*/\1/p' | tail -1)
+[ -n "$num" ] && [ "$num" -ge 0 ] || { echo "KWin didn't load the script" >&2; exit 1; }
+dbus-send --session --print-reply --dest=org.kde.KWin "/Scripting/Script$num" org.kde.kwin.Script.run >/dev/null
+sleep 1
+dbus-send --session --print-reply --dest=org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript string:"$name" >/dev/null || true

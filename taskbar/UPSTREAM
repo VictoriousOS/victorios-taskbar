@@ -1,0 +1,5 @@
+Forked from KDE Plasma's task manager, plasma-desktop v6.6.7, applets/taskmanager
+https://invent.kde.org/plasma/plasma-desktop/-/tree/v6.6.7/applets/taskmanager
+(archive sha256 689f03c4f018bd4d503d55803b590e30b1b8f859ddc20455c56e1e0bcc3269ef)
+kactivitymanagerd_plugins_settings.kcfg/.kcfgc: plasma-desktop v6.6.7, kcms/recentFiles
+Changes: see the VictoriOS comments and git history.
