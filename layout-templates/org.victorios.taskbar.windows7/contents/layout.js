@@ -10,7 +10,12 @@ panel.addWidget("org.victorios.startbutton");
 
 var tasks = panel.addWidget("org.victorios.taskbar");
 tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", ["preferred://browser", "preferred://filemanager", "applications:org.kde.discover.desktop"]);
+var launchers = ["preferred://browser", "preferred://filemanager", "applications:org.kde.discover.desktop"];
+// the VictoriOS Hub (Apps and Features, themes, help) next to the store, when installed
+if (applicationExists("victorios-hub.desktop")) {
+    launchers.splice(launchers.length - 1, 0, "applications:victorios-hub.desktop");
+}
+tasks.writeConfig("launchers", launchers);
 tasks.writeConfig("combineButtons", 0);
 tasks.writeConfig("windowsStyle", true);
 

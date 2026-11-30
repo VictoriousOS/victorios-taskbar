@@ -42,8 +42,26 @@ PlasmoidItem {
         run("dbus-send --session --type=method_call --dest=org.kde.kglobalaccel /component/kwin "
             + "org.kde.kglobalaccel.Component.invokeShortcut string:'" + name + "'");
     }
+    // The button's place on the screen and the panel's edge, so the menu opens next to the
+    // taskbar (on Wayland the menu can't find the taskbar by itself)
+    function anchorJson(): string {
+        const item = root.fullRepresentationItem;
+        if (!item) {
+            return "";
+        }
+        const p = item.mapToGlobal(0, 0);
+        const edge = {
+            [PlasmaCore.Types.TopEdge]: "top",
+            [PlasmaCore.Types.LeftEdge]: "left",
+            [PlasmaCore.Types.RightEdge]: "right",
+        }[Plasmoid.location] || "bottom";
+        return JSON.stringify({ x: Math.round(p.x), y: Math.round(p.y),
+                                w: Math.round(item.width), h: Math.round(item.height), edge: edge });
+    }
     function openStart(): void {
+        const anchor = anchorJson();
         run("sh -c 'command -v winnux-startmenu >/dev/null && exec winnux-startmenu --toggle --input button "
+            + (anchor ? "--anchor \"" + anchor.replace(/"/g, "\\\"") + "\" " : "")
             + "|| exec dbus-send --session --type=method_call --dest=org.kde.plasmashell /PlasmaShell "
             + "org.kde.PlasmaShell.activateLauncherMenu'");
     }

@@ -71,5 +71,9 @@ for w in org.victorios.startbutton org.victorios.search org.victorios.taskview o
          org.kde.plasma.systemtray org.kde.plasma.digitalclock org.victorios.showdesktop; do
     grep -q "\"$w\"" /usr/share/plasma/layout-templates/org.victorios.taskbar.windows10/contents/layout.js || fail "layout lacks $w"
 done
+for l in windows10 windows11 windows7; do
+    grep -q 'applications:victorios-hub.desktop' "/usr/share/plasma/layout-templates/org.victorios.taskbar.$l/contents/layout.js" \
+        || fail "layout $l doesn't pin the VictoriOS Hub"
+done
 
 printf '\nALL OK\n'
