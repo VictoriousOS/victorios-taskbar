@@ -1,0 +1,15 @@
+# On a v* tag: build the .deb in Ubuntu 26.04 against its Plasma and publish it as a release,
+# for the VictoriOS apt repository (VictoriousOS/victorios-apt). The tag must be the project
+# VERSION in CMakeLists.txt.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    uses: VictoriousOS/victorios-apt/.github/workflows/release-deb.yml@main
+    with:
+      setup: apt-get install -y -qq $(cat deps.txt) >/dev/null
+      build: sh build-deb.sh out
