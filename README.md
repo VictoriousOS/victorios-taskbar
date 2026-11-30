@@ -7,8 +7,8 @@ The Windows 10 taskbar for KDE Plasma 6, made for [VictoriOS](../victorios): Sta
 | Part | What it does |
 |---|---|
 | **VictoriOS Taskbar** (`org.victorios.taskbar`) | A fork of Plasma's own task manager (plasma-desktop 6.6.7; see [`taskbar/UPSTREAM`](taskbar/UPSTREAM)) with Windows' behaviour. Details below. |
-| **Start** (`org.victorios.startbutton`) | The VictoriOS flag. Click: the VictoriOS Start menu (`winnux-startmenu`), or Plasma's launcher if it isn't installed. Right-click: Windows 10's quick links (Win+X) menu, mapped to VictoriOS tools. |
-| **Search box** (`org.victorios.search`) | "Type here to search": opens the Start menu, whose search takes the typing. It shrinks to an icon on vertical panels. |
+| **Start** (`org.victorios.startbutton`) | The Start icon (with the Victorious themes, the star from the Victorious Ten wallpaper). Click: the VictoriOS Start menu (`winnux-startmenu`), or Plasma's launcher if it isn't installed. Right-click: Windows 10's quick links (Win+X) menu, mapped to VictoriOS tools. |
+| **Search box** (`org.victorios.search`) | "Type here to search": opens the Start menu, whose search takes the typing. It shrinks to an icon on vertical panels, or when the taskbar menu says *Show search icon*. |
 | **Task View** (`org.victorios.taskview`) | KWin's Overview: every window and the virtual desktops. |
 | **Show desktop** (`org.victorios.showdesktop`) | The thin strip at the very end. |
 | **Panel layouts** | *Windows 10 taskbar*, *Windows 7 taskbar* and *Windows 11 taskbar* (centered). They appear in the desktop's *Add Panel* menu, and the Victorious themes set them up for new users. |
@@ -34,6 +34,12 @@ The notification area and the clock are Plasma's own. The clock shows the date u
   - one window: the window menu (*Restore, Move, Size, Minimize, Maximize, Close*), with Plasma's extras under *More*;
   - an app with several windows: *Cascade windows, Show windows stacked, Show windows side by side* (KWin arranges them through [`libexec/arrange`](libexec/arrange)), then *Restore all windows, Minimize all windows, Close all windows*;
   - a pinned app that isn't running: the shortcut's menu (*Open, Open file location, Unpin from taskbar*).
+- **Right-click on an empty part of the taskbar** opens Windows 10's taskbar menu ([`TaskbarMenu.qml`](taskbar/qml/TaskbarMenu.qml)):
+  - *Search: hidden / show search icon / show search box*, and *Show Task View button*: these add, change or remove those widgets on the panel, through Plasma's panel scripting;
+  - *Cascade windows, Show windows stacked, Show windows side by side* (every window that isn't minimized), *Show the desktop*;
+  - *Task Manager* (System Monitor);
+  - *Lock the taskbar* (Plasma's panel lock) and *Taskbar settings*;
+  - then Plasma's own items (edit mode, add widgets).
 - **Clicks:**
   - A click on a group shows its window thumbnails.
   - A middle click or Shift+click opens a new window.

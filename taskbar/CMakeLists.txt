@@ -24,6 +24,7 @@ plasma_add_applet(org.victorios.taskbar
         qml/PlayerController.qml
         qml/PulseAudio.qml
         qml/ScrollableTextWrapper.qml
+        qml/TaskbarMenu.qml
         qml/TaskBadgeOverlay.qml
         qml/TaskList.qml
         qml/TaskProgressOverlay.qml

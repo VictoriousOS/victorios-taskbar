@@ -22,7 +22,9 @@ PlasmoidItem {
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
 
+    // just the icon on a vertical panel, or when the taskbar menu says "Show search icon"
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+        || Plasmoid.configuration.mode === "icon"
 
     P5Support.DataSource {
         id: exec
@@ -35,9 +37,9 @@ PlasmoidItem {
 
     fullRepresentation: MouseArea {
         id: box
-        Layout.minimumWidth: root.vertical ? -1 : Kirigami.Units.gridUnit * 16
+        Layout.minimumWidth: root.vertical ? (Plasmoid.formFactor === PlasmaCore.Types.Vertical ? -1 : height) : Kirigami.Units.gridUnit * 16
         Layout.preferredWidth: Layout.minimumWidth
-        Layout.minimumHeight: root.vertical ? width : -1
+        Layout.minimumHeight: Plasmoid.formFactor === PlasmaCore.Types.Vertical ? width : -1
         hoverEnabled: true
         onClicked: root.search()
 

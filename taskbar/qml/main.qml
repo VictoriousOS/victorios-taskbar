@@ -47,6 +47,13 @@ PlasmoidItem {
 
     Plasmoid.constraintHints: Plasmoid.CanFillArea
 
+    // Windows 10's taskbar menu on a right-click on empty taskbar space
+    TaskbarMenu {
+        id: taskbarMenu
+        tasksModel: tasks.tasksModel
+    }
+    Plasmoid.contextualActions: Plasmoid.configuration.windowsStyle ? taskbarMenu.actions : []
+
     Plasmoid.onUserConfiguringChanged: {
         if (Plasmoid.userConfiguring && groupDialog !== null) {
             groupDialog.visible = false;

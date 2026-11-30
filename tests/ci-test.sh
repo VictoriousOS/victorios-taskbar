@@ -59,8 +59,12 @@ for applet in org.victorios.taskbar org.victorios.startbutton org.victorios.sear
     [ -s "/tmp/$applet.png" ] && cp "/tmp/$applet.png" "$HERE/shots/$applet.png"
 done
 [ "$bad" = 0 ] || fail "QML errors in the applets"
+grep -q "TaskbarMenu" /tmp/org.victorios.taskbar.log && { grep TaskbarMenu /tmp/org.victorios.taskbar.log; fail "taskbar menu"; }
 
-step "the Windows 10 layout template"
+step "the layout templates"
+for l in windows10 windows11 windows7; do
+    [ -f "/usr/share/plasma/layout-templates/org.victorios.taskbar.$l/contents/layout.js" ] || fail "layout $l not installed"
+done
 python3 -c 'import json; json.load(open("/usr/share/plasma/layout-templates/org.victorios.taskbar.windows10/metadata.json"))' \
     || fail "layout metadata"
 for w in org.victorios.startbutton org.victorios.search org.victorios.taskview org.victorios.taskbar \

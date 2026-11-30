@@ -27,9 +27,11 @@ foreach(applet startbutton search taskview showdesktop)
     plasma_install_package(applets/org.victorios.${applet} org.victorios.${applet})
 endforeach()
 
-# the Windows 10 panel layout
-install(DIRECTORY layout-templates/org.victorios.taskbar.windows10
-        DESTINATION ${KDE_INSTALL_DATADIR}/plasma/layout-templates)
+# the panel layouts (Windows 10, 11 and 7)
+foreach(layout windows10 windows11 windows7)
+    install(DIRECTORY layout-templates/org.victorios.taskbar.${layout}
+            DESTINATION ${KDE_INSTALL_DATADIR}/plasma/layout-templates)
+endforeach()
 
 # helper for Shift+right-click > Cascade / Stacked / Side by side
 install(PROGRAMS libexec/arrange DESTINATION libexec/victorios-taskbar)
