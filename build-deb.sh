@@ -20,7 +20,7 @@ install -D -m 644 "$HERE/LICENSE" "$PKG/usr/share/doc/victorios-taskbar/copyrigh
 
 # library dependencies of the plugins, from dpkg-shlibdeps
 sos=""
-for p in taskbar actioncenter; do
+for p in taskbar actioncenter notificationarea; do
     so=$(find "$PKG" -name "org.victorios.$p.so" | head -1)
     [ -n "$so" ] || { echo "the $p plugin wasn't built" >&2; exit 1; }
     sos="$sos $so"
@@ -33,6 +33,8 @@ shlibs=$(cd "$work" && dpkg-shlibdeps -O $sos 2>/dev/null | sed -n 's/^shlibs:De
 rm -rf "$work"
 plasma=$(dpkg-query -W -f '${Version}' plasma-workspace-dev | sed 's/^\([0-9]*:[0-9]*\.[0-9]*\).*/\1/')
 next=$(echo "$plasma" | awk -F'[:.]' '{ printf "%s:%s.%s", $1, $2, $3 + 1 }')
+# the notification area uses Qt's private API, as Plasma's system tray does: that exact Qt
+qtabi=$(dpkg-query -W -f '${Provides}\n' 2>/dev/null | grep -o 'qt6-base-private-abi (= [^)]*)' | head -1)
 
 mkdir -p "$PKG/DEBIAN"
 size=$(du -sk "$PKG/usr" | cut -f1)
@@ -44,14 +46,15 @@ Maintainer: VictoriOS contributors <noreply@victorios.invalid>
 Section: kde
 Priority: optional
 Installed-Size: $size
-Depends: ${shlibs:+$shlibs, }plasma-workspace (>= $plasma), plasma-workspace (<< $next), plasma-desktop (>= $plasma), plasma-desktop (<< $next), dbus-bin | dbus, qml6-module-qtquick-shapes, qml6-module-org-kde-quickcharts
+Depends: ${shlibs:+$shlibs, }${qtabi:+$qtabi, }plasma-workspace (>= $plasma), plasma-workspace (<< $next), plasma-desktop (>= $plasma), plasma-desktop (<< $next), dbus-bin | dbus, qml6-module-qtquick-shapes, qml6-module-org-kde-quickcharts
 Recommends: winnux-startmenu, network-manager, rfkill, spectacle
 Description: VictoriOS taskbar for KDE Plasma
  A taskbar like Windows 10's for Plasma: the VictoriOS Taskbar (a fork of Plasma's
  task manager with Windows-style buttons, jump lists and Shift+right-click window
- menus), Start, search, Task View and Show desktop buttons, the clock with its
- calendar, the Action Center (a fork of Plasma's notifications: popups, history,
- Focus assist, quick actions), and Windows 10, 11 and 7 panel layouts.
+ menus), Start, search, Task View and Show desktop buttons, the notification area
+ (a fork of Plasma's system tray), the clock with its calendar, the Action Center
+ (a fork of Plasma's notifications: popups, history, Focus assist, quick actions),
+ and Windows 10, 11 and 7 panel layouts.
 EOF
 
 mkdir -p "$OUT"

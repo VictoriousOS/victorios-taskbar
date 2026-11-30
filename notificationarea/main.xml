@@ -34,8 +34,12 @@
       <default>false</default>
     </entry>
     <entry name="iconSpacing" type="int">
-      <label>spacing between icons, determined by this number multiplied by Kirigami.Units.smallSpacing</label>
-      <default>2</default>
+      <label>spacing between icons, determined by this number multiplied by Kirigami.Units.smallSpacing (VictoriOS: 1, close together as in Windows)</label>
+      <default>1</default>
+    </entry>
+    <!-- VictoriOS: the order of the icons on the taskbar, as dragged there (item ids) -->
+    <entry name="itemOrder" type="StringList">
+      <default></default>
     </entry>
     <entry name="pin" type="Bool">
       <label>Whether the popup should remain open when another window is activated</label>

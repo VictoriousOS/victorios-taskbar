@@ -7,6 +7,7 @@
 #include "sortedsystemtraymodel.h"
 #include "debug.h"
 #include "systemtraymodel.h"
+#include "systemtraysettings.h"
 
 #include <QList>
 
@@ -18,10 +19,17 @@ static const QList<QString> s_categoryOrder = {
     QStringLiteral("Hardware"),
 };
 
-SortedSystemTrayModel::SortedSystemTrayModel(SortingType sorting, QObject *parent)
+SortedSystemTrayModel::SortedSystemTrayModel(SortingType sorting, QPointer<SystemTraySettings> settings, QObject *parent)
     : QSortFilterProxyModel(parent)
     , m_sorting(sorting)
+    , m_settings(settings)
 {
+    // VictoriOS: sort again when the user drags an icon to a new place
+    if (m_settings && m_sorting == SortingType::SystemTray) {
+        connect(m_settings, &SystemTraySettings::configurationChanged, this, [this] {
+            invalidate();
+        });
+    }
     setSortLocaleAware(true);
     sort(0);
 }
@@ -52,6 +60,22 @@ bool SortedSystemTrayModel::lessThanSystemTray(const QModelIndex &left, const QM
 {
     QVariant itemIdLeft = left.data(static_cast<int>(BaseModel::BaseRole::ItemId));
     QVariant itemIdRight = right.data(static_cast<int>(BaseModel::BaseRole::ItemId));
+
+    // VictoriOS: icons the user put in order come first, in that order
+    if (m_settings) {
+        const QStringList order = m_settings->itemOrder();
+        const qsizetype leftPlace = order.indexOf(itemIdLeft.toString());
+        const qsizetype rightPlace = order.indexOf(itemIdRight.toString());
+        if (leftPlace >= 0 || rightPlace >= 0) {
+            if (leftPlace < 0) {
+                return false;
+            }
+            if (rightPlace < 0) {
+                return true;
+            }
+            return leftPlace < rightPlace;
+        }
+    }
     if (itemIdRight.toString() == QLatin1String("org.kde.plasma.notifications")) {
         // return false when at least right is "org.kde.plasma.notifications"
         return false;

@@ -26,15 +26,16 @@ class SystemTrayModel;
 class SortedSystemTrayModel;
 class KJob;
 
-class SystemTray : public Plasma::Containment
+// VictoriOS: the VictoriOS notification area, a fork of Plasma's system tray (see UPSTREAM)
+class NotificationArea : public Plasma::Containment
 {
     Q_OBJECT
     Q_PROPERTY(QAbstractItemModel *systemTrayModel READ sortedSystemTrayModel CONSTANT)
     Q_PROPERTY(QAbstractItemModel *configSystemTrayModel READ configSystemTrayModel CONSTANT)
 
 public:
-    SystemTray(QObject *parent, const KPluginMetaData &data, const QVariantList &args);
-    ~SystemTray() override;
+    NotificationArea(QObject *parent, const KPluginMetaData &data, const QVariantList &args);
+    ~NotificationArea() override;
 
     void init() override;
 
@@ -77,6 +78,17 @@ public:
     Q_INVOKABLE void openContextMenu(const QString &service, QPoint pos, QQuickItem *statusNotifierIcon);
 
     Q_INVOKABLE void scroll(const QString &service, int delta, const QString &direction);
+
+    /**
+     * VictoriOS: an icon dragged onto the taskbar part of the notification area: always show
+     * it there, and keep the icons there in @p visibleOrder (item ids, this one included)
+     */
+    Q_INVOKABLE void placeItem(const QString &itemId, const QStringList &visibleOrder);
+
+    /**
+     * VictoriOS: an icon dragged onto the "^" button or into the hidden icons: hide it there
+     */
+    Q_INVOKABLE void hideItem(const QString &itemId);
 
 private Q_SLOTS:
     // synchronizes with configuration and deletes not allowed applets

@@ -1,6 +1,13 @@
+# The VictoriOS notification area: KDE Plasma's system tray (plasma-workspace v6.6.7, see
+# UPSTREAM) as a standalone containment applet, org.victorios.notificationarea.
+# VictoriOS: the C++ keeps Plasma's translation domain, so its strings stay translated. Plasma's
+# private QML module (org.kde.plasma.private.systemtray) isn't built: this applet's QML doesn't
+# use it, and Plasma's own tray installs it.
 add_definitions(-DTRANSLATION_DOMAIN=\"plasma_applet_org.kde.plasma.systemtray\")
 
-include_directories(${plasma-workspace_SOURCE_DIR}/statusnotifierwatcher)
+# libdbusmenuqt: application menus of the status notifier icons (plasma-workspace builds it
+# as a static library, not installed, so it comes along)
+add_subdirectory(libdbusmenuqt)
 
 set(systemtray_SRCS
     dbusserviceobserver.cpp dbusserviceobserver.h
@@ -14,7 +21,7 @@ set(systemtray_SRCS
 )
 
 qt_add_dbus_interface(systemtray_SRCS ${KSTATUSNOTIFIERITEM_DBUS_INTERFACES_DIR}/kf6_org.kde.StatusNotifierWatcher.xml statusnotifierwatcher_interface)
-qt_add_dbus_interface(systemtray_SRCS ${plasma-workspace_SOURCE_DIR}/libkmpris/dbus/org.freedesktop.DBus.Properties.xml dbusproperties)
+qt_add_dbus_interface(systemtray_SRCS dbus/org.freedesktop.DBus.Properties.xml dbusproperties)
 
 set(statusnotifieritem_xml ${KSTATUSNOTIFIERITEM_DBUS_INTERFACES_DIR}/kf6_org.kde.StatusNotifierItem.xml)
 set_source_files_properties(${statusnotifieritem_xml} PROPERTIES
@@ -26,13 +33,13 @@ qt_add_dbus_interface(systemtray_SRCS ${statusnotifieritem_xml} statusnotifierit
 
 ecm_qt_declare_logging_category(systemtray_SRCS HEADER debug.h
                                             IDENTIFIER SYSTEM_TRAY
-                                            CATEGORY_NAME kde.systemtray
+                                            CATEGORY_NAME org.victorios.notificationarea
                                             DEFAULT_SEVERITY Info
-                                            DESCRIPTION "plasma applet systemtray"
-                                            EXPORT PLASMAWORKSPACE
+                                            DESCRIPTION "VictoriOS notification area"
                                         )
-add_library(systemtray_static STATIC ${systemtray_SRCS})
-target_link_libraries(systemtray_static
+add_library(notificationarea_static STATIC ${systemtray_SRCS})
+target_include_directories(notificationarea_static PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(notificationarea_static
     PUBLIC
         Qt::DBus
         Qt::Gui
@@ -49,9 +56,13 @@ target_link_libraries(systemtray_static
         dbusmenuqt
 )
 
-set_property(TARGET systemtray_static PROPERTY POSITION_INDEPENDENT_CODE ON)
+set_property(TARGET notificationarea_static PROPERTY POSITION_INDEPENDENT_CODE ON)
 
-plasma_add_applet(org.kde.plasma.systemtray
+find_package(X11)
+set(HAVE_X11 ${X11_FOUND})
+configure_file(config-X11.h.cmake ${CMAKE_CURRENT_BINARY_DIR}/config-X11.h)
+
+plasma_add_applet(org.victorios.notificationarea
     CPP_SOURCES
         systemtray.cpp
     QML_SOURCES
@@ -74,14 +85,4 @@ plasma_add_applet(org.kde.plasma.systemtray
         main.xml
 )
 
-ecm_add_qml_module(systemtrayplugin URI org.kde.plasma.private.systemtray GENERATE_PLUGIN_SOURCE)
-target_sources(systemtrayplugin PRIVATE systemtraymodel.cpp)
-target_link_libraries(systemtrayplugin PRIVATE systemtray_static)
-ecm_finalize_qml_module(systemtrayplugin)
-
-target_link_libraries(org.kde.plasma.systemtray PRIVATE systemtray_static)
-
-if(BUILD_TESTING)
-  add_subdirectory(autotests)
-  add_subdirectory(tests)
-endif()
+target_link_libraries(org.victorios.notificationarea PRIVATE notificationarea_static)

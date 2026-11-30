@@ -37,6 +37,12 @@ public:
     const QStringList shownItems() const;
     const QStringList hiddenItems() const;
 
+    // VictoriOS: the order of the icons on the taskbar, as the user dragged them (item ids)
+    const QStringList itemOrder() const;
+    // VictoriOS: always show an icon, the icons on show in this order / hide an icon
+    void placeItem(const QString &itemId, const QStringList &visibleOrder);
+    void hideItem(const QString &itemId);
+
     void cleanupPlugin(const QString &pluginId);
 
 Q_SIGNALS:

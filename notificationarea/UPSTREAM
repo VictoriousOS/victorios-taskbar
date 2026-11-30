@@ -1,0 +1,9 @@
+Forked from KDE Plasma's system tray, plasma-workspace v6.6.7, applets/systemtray
+https://invent.kde.org/plasma/plasma-workspace/-/tree/v6.6.7/applets/systemtray
+(archive sha256 f32fbf0567ba3f65d6acfc7b253c790b48ec6c98b065ec40dafcf733166dc17e)
+Also from that tag, which it builds against: libdbusmenuqt/ (libdbusmenuqt, without test/),
+systemtraytypedefs.h (statusnotifierwatcher/) and dbus/org.freedesktop.DBus.Properties.xml
+(libkmpris/dbus/).
+License: GPL-2.0-or-later (C++), LGPL-2.0-or-later (QML, libdbusmenuqt); see the SPDX headers
+and ../LICENSES.
+Changes: see the VictoriOS comments and git history.

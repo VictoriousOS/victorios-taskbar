@@ -4,6 +4,14 @@
 
     SPDX-License-Identifier: LGPL-2.0-or-later
 */
+
+// VictoriOS: Windows 10's notification area. The "^" button first, opening the hidden icons
+// (a small grid of icons, HiddenItemsView.qml), then the icons on show, close together, each
+// with Windows' hover tile (AbstractItem.qml). Icons can be dragged: to another place on the
+// taskbar, onto the "^" or into the hidden icons to hide them, out of there onto the taskbar
+// to show them (placeItem / hideItem, kept in the shownItems / hiddenItems / itemOrder
+// settings). Plasma's notifications applet is never in here: the Action Center
+// (org.victorios.actioncenter) has the notifications.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -34,6 +42,93 @@ ContainmentItem {
     readonly property bool oneRowOrColumn: tasksGrid.rowsOrColumns === 1
 
     readonly property alias hiddenModel: hiddenModel
+
+    // VictoriOS: icons being dragged around (a drag between our own windows: the taskbar and
+    // the hidden icons' popup) carry their item id under this type
+    readonly property string dragMimeType: "text/x-victorios-trayitem"
+
+    // VictoriOS: where the icons are on the screen, for tests (off unless the
+    // org.victorios.notificationarea.debug logging rule is on)
+    LoggingCategory {
+        id: geometryLog
+        name: "org.victorios.notificationarea"
+        defaultLogLevel: LoggingCategory.Warning
+    }
+    function logGeometry(): void {
+        const where = (item, what) => {
+            const p = item.mapToGlobal(0, 0);
+            console.debug(geometryLog, "geometry", what, Math.round(p.x), Math.round(p.y),
+                          Math.round(item.width), Math.round(item.height));
+        };
+        where(expander, "expander");
+        for (let i = 0; i < tasksGrid.count; ++i) {
+            const delegate = tasksGrid.itemAtIndex(i);
+            if (delegate && delegate.item) {
+                where(delegate, "visible:" + delegate.item.itemId);
+            }
+        }
+    }
+    Timer {
+        id: geometryTimer
+        interval: 500
+        onTriggered: root.logGeometry()
+    }
+    onWidthChanged: geometryTimer.restart()
+    onHeightChanged: geometryTimer.restart()
+
+    // the item ids of the icons on show, left to right (top to bottom)
+    function visibleItemIds(): list<string> {
+        const ids = [];
+        for (let i = 0; i < tasksGrid.count; ++i) {
+            const delegate = tasksGrid.itemAtIndex(i);
+            if (delegate && delegate.item) {
+                ids.push(delegate.item.itemId);
+            }
+        }
+        return ids;
+    }
+    // where a dragged icon would go: before which icon on show (an index in visibleItemIds)
+    function dropIndexAt(x: real, y: real): int {
+        let index = 0;
+        for (let i = 0; i < tasksGrid.count; ++i) {
+            const delegate = tasksGrid.itemAtIndex(i);
+            if (!delegate) {
+                continue;
+            }
+            const c = delegate.mapToItem(root, delegate.width / 2, delegate.height / 2);
+            if (vertical ? (y > c.y) : (LayoutMirroring.enabled ? x < c.x : x > c.x)) {
+                index = i + 1;
+            }
+        }
+        return index;
+    }
+    // drop an icon on the taskbar: show it there
+    function placeDroppedItem(itemId: string, index: int): void {
+        const ids = visibleItemIds();
+        const before = ids.slice(0, index).filter(id => id !== itemId);
+        const after = ids.slice(index).filter(id => id !== itemId);
+        const order = before.concat([itemId], after);
+        dropTimer.apply = () => Plasmoid.placeItem(itemId, order);
+        dropTimer.restart();
+    }
+    function hideDroppedItem(itemId: string): void {
+        dropTimer.apply = () => Plasmoid.hideItem(itemId);
+        dropTimer.restart();
+    }
+    // The icon being dragged runs the drag, and moving it destroys it: apply the drop once the
+    // drag is over
+    Timer {
+        id: dropTimer
+        property var apply: null
+        interval: 200
+        onTriggered: {
+            if (apply) {
+                apply();
+                apply = null;
+            }
+            geometryTimer.restart();
+        }
+    }
 
     Component.onCompleted: {
         // We need all the plasmoiditems to be there for correct working of shortcuts.
@@ -117,10 +212,6 @@ ContainmentItem {
             id: systemTrayState
         }
 
-        CurrentItemHighLight {
-            location: Plasmoid.location
-            parent: root
-        }
 
         DnD.DropArea {
             anchors.fill: parent
@@ -173,6 +264,16 @@ ContainmentItem {
 
             flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
 
+            // VictoriOS: Windows' "^" (show hidden icons) comes before the icons
+            ExpanderArrow {
+                id: expander
+                Layout.fillWidth: root.vertical
+                Layout.fillHeight: !root.vertical
+                Layout.alignment: root.vertical ? Qt.AlignVCenter : Qt.AlignHCenter
+                iconSize: Kirigami.Units.iconSizes.small
+                visible: root.hiddenLayout.itemCount > 0
+            }
+
             GridView {
                 id: tasksGrid
 
@@ -224,6 +325,7 @@ ContainmentItem {
                 }
 
                 model: activeModel
+                onCountChanged: geometryTimer.restart()
 
                 delegate: ItemLoader {
                     id: delegate
@@ -248,14 +350,40 @@ ContainmentItem {
                 }
             }
 
-            ExpanderArrow {
-                id: expander
-                Layout.fillWidth: vertical
-                Layout.fillHeight: !vertical
-                Layout.alignment: vertical ? Qt.AlignVCenter : Qt.AlignHCenter
-                iconSize: tasksGrid.itemSize
-                visible: root.hiddenLayout.itemCount > 0
+        }
+
+        // VictoriOS: icons dragged onto the taskbar: shown there, at the place they're dropped
+        DropArea {
+            id: reorderArea
+            anchors.fill: parent
+            z: -1   // under the "^", which has a drop area of its own
+            keys: [root.dragMimeType]
+            property int index: -1
+            onPositionChanged: drag => index = root.dropIndexAt(drag.x, drag.y)
+            onExited: index = -1
+            onDropped: drop => {
+                const itemId = drop.getDataAsString(root.dragMimeType);
+                if (itemId) {
+                    root.placeDroppedItem(itemId, root.dropIndexAt(drop.x, drop.y));
+                    drop.accept(Qt.MoveAction);
+                }
+                index = -1;
             }
+        }
+        // where it will go
+        Rectangle {
+            visible: reorderArea.containsDrag && reorderArea.index >= 0
+            readonly property Item next: tasksGrid.itemAtIndex(Math.min(reorderArea.index, tasksGrid.count - 1))
+            readonly property point at: next ? next.mapToItem(root, reorderArea.index >= tasksGrid.count
+                                                                     ? (root.vertical ? 0 : next.width) : 0,
+                                                              reorderArea.index >= tasksGrid.count && root.vertical
+                                                                     ? next.height : 0)
+                                              : Qt.point(0, 0)
+            x: root.vertical ? 0 : at.x - width / 2
+            y: root.vertical ? at.y - height / 2 : 0
+            width: root.vertical ? root.width : 2
+            height: root.vertical ? 2 : root.height
+            color: Kirigami.Theme.highlightColor
         }
 
         Timer {

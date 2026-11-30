@@ -117,6 +117,12 @@ void PlasmoidRegistry::registerPlugin(const KPluginMetaData &pluginMetaData)
 
     const QString &pluginId = pluginMetaData.pluginId();
 
+    // VictoriOS: notifications belong to the Action Center (org.victorios.actioncenter), its own
+    // button on the taskbar; Plasma's notifications applet would show a second set of popups
+    if (pluginId == QLatin1String("org.kde.plasma.notifications")) {
+        return;
+    }
+
     m_systrayApplets[pluginId] = pluginMetaData;
     m_dbusObserver->registerPlugin(pluginMetaData);
 

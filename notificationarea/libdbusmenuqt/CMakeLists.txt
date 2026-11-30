@@ -8,12 +8,12 @@ dbusmenushortcut_p.h
 dbusmenutypes_p.h
 )
 
+# VictoriOS: our own logging category; no tests
 ecm_qt_declare_logging_category(libdbusmenu_SRCS HEADER debug.h
                                             IDENTIFIER DBUSMENUQT
-                                            CATEGORY_NAME org.kde.libdbusmenuqt
+                                            CATEGORY_NAME org.victorios.notificationarea.dbusmenu
                                             DEFAULT_SEVERITY Info
                                             DESCRIPTION "libdbusmenu debug"
-                                            EXPORT PLASMAWORKSPACE
                                         )
 
 set_source_files_properties(com.canonical.dbusmenu.xml PROPERTIES
@@ -25,11 +25,10 @@ qt_add_dbus_interface(libdbusmenu_SRCS com.canonical.dbusmenu.xml dbusmenu_inter
 
 
 add_library(dbusmenuqt STATIC ${libdbusmenu_SRCS})
+target_include_directories(dbusmenuqt PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(dbusmenuqt
     Qt::DBus
     Qt::Widgets
 )
 
 set_property(TARGET dbusmenuqt PROPERTY POSITION_INDEPENDENT_CODE ON)
-
-add_subdirectory(test)

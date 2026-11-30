@@ -6,6 +6,10 @@
     SPDX-License-Identifier: LGPL-2.0-or-later
 */
 
+// VictoriOS: Windows' look: a light tile behind the icon on hover (and while its popup is open),
+// no labels among the hidden icons (the tooltip names them), and the icon can be dragged
+// elsewhere (see main.qml).
+
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -37,6 +41,8 @@ PlasmaCore.ToolTipArea {
     readonly property bool inVisibleLayout: effectiveStatus === PlasmaCore.Types.ActiveStatus
 
     property bool effectivePressed: false
+    // VictoriOS: its popup is open
+    property bool current: false
 
     // Keep these in sync with HiddenItems.qml
     readonly property int margins: Kirigami.Units.smallSpacing
@@ -56,6 +62,41 @@ PlasmaCore.ToolTipArea {
         running: (abstractItem.status === PlasmaCore.Types.NeedsAttentionStatus
                 || abstractItem.status === PlasmaCore.Types.RequiresAttentionStatus)
             && Kirigami.Units.longDuration > 0
+    }
+
+    // VictoriOS: Windows' tile behind the icon
+    Rectangle {
+        z: -1
+        anchors.fill: abstractItem
+        readonly property color ink: Kirigami.Theme.textColor
+        color: Qt.rgba(ink.r, ink.g, ink.b, abstractItem.current || mouseArea.containsPress ? 0.08
+                                            : mouseArea.containsMouse ? 0.12 : 0)
+        Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+    }
+
+    // VictoriOS: drag the icon to another place: on the taskbar, onto the "^", into the
+    // hidden icons or out of them (the drop areas are in main.qml, ExpanderArrow.qml and
+    // HiddenItemsView.qml). A system drag, as the hidden icons are in a window of their own.
+    Drag.dragType: Drag.Automatic
+    Drag.supportedActions: Qt.MoveAction
+    Drag.proposedAction: Qt.MoveAction
+    Drag.mimeData: ({ [root.dragMimeType]: abstractItem.itemId })
+    Drag.hotSpot.x: iconContainer.width / 2
+    Drag.hotSpot.y: iconContainer.height / 2
+    Drag.onDragFinished: dropAction => abstractItem.Drag.active = false
+    function startDrag(): void {
+        abstractItem.hideImmediately();
+        iconContainer.grabToImage(result => {
+            abstractItem.Drag.imageSource = result.url;
+            abstractItem.Drag.active = true;
+        });
+    }
+    // on the item itself: the icon's and the applet's mouse areas get the press (a click stays a
+    // click), and this handler, on their parent, takes over once the pointer moves far enough
+    DragHandler {
+        target: null
+        acceptedButtons: Qt.LeftButton
+        onActiveChanged: if (active) abstractItem.startDrag()
     }
 
     MouseArea {
@@ -100,7 +141,7 @@ PlasmaCore.ToolTipArea {
 
     RowLayout {
         anchors.fill: abstractItem
-        anchors.margins: abstractItem.inHiddenLayout ? abstractItem.margins : 0
+        anchors.margins: 0
 
         spacing: Kirigami.Units.smallSpacing
 
@@ -139,7 +180,7 @@ PlasmaCore.ToolTipArea {
 
             property alias container: abstractItem
             property alias inVisibleLayout: abstractItem.inVisibleLayout
-            readonly property int size: abstractItem.inVisibleLayout ? root.itemSize : Kirigami.Units.iconSizes.medium
+            readonly property int size: abstractItem.inVisibleLayout ? root.itemSize : Kirigami.Units.iconSizes.smallMedium
 
             Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
             implicitWidth: root.vertical && abstractItem.inVisibleLayout ? abstractItem.width : size
@@ -151,7 +192,8 @@ PlasmaCore.ToolTipArea {
             Layout.fillWidth: true
             maximumLineCount: abstractItem.maxTextLines
 
-            visible: abstractItem.inHiddenLayout
+            // VictoriOS: icons only, as in Windows
+            visible: false
 
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight

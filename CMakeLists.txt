@@ -11,8 +11,12 @@ include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 include(ECMQtDeclareLoggingCategory)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick WaylandClient)
-find_package(KF6 REQUIRED COMPONENTS Config CoreAddons GlobalAccel I18n KIO Notifications Service WindowSystem Package)
+find_package(Qt6 REQUIRED COMPONENTS Core DBus Gui Qml Quick Widgets WaylandClient)
+if(Qt6_VERSION VERSION_GREATER_EQUAL "6.10.0")
+    find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)   # the private Qt modules are separate since 6.10
+endif()
+find_package(KF6 REQUIRED COMPONENTS Config CoreAddons GlobalAccel I18n IconThemes ItemModels KIO Notifications Service
+                                     StatusNotifierItem WindowSystem XmlGui Package)
 find_package(Plasma REQUIRED)
 find_package(PlasmaQuick REQUIRED)
 find_package(Wayland REQUIRED COMPONENTS Client)
@@ -28,6 +32,10 @@ add_subdirectory(taskbar)
 # the Action Center: a fork of Plasma's notifications applet (the notification server and its
 # popups, the notification history, Focus assist and the quick actions)
 add_subdirectory(actioncenter)
+
+# the notification area: a fork of Plasma's system tray (a containment holding Plasma's own
+# tray applets, network, volume, battery..., and the apps' status notifier icons)
+add_subdirectory(notificationarea)
 
 # the buttons around it, and the clock (QML only)
 foreach(applet startbutton search taskview showdesktop clock)

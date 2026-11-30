@@ -4,6 +4,9 @@
 
     SPDX-License-Identifier: LGPL-2.0-or-later
 */
+// VictoriOS: two sizes, as in Windows: the hidden icons alone (no heading, just the grid, as
+// small as it can be), or an icon's own popup (network, volume...) with Plasma's heading.
+
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -18,8 +21,17 @@ import org.kde.plasma.plasmoid
 Item {
     id: popup
 
-    Layout.minimumWidth: Kirigami.Units.gridUnit * 24
-    Layout.minimumHeight: Kirigami.Units.gridUnit * 24
+    readonly property bool hiddenIconsOnly: !systemTrayState.activeApplet
+    readonly property int appletSize: Kirigami.Units.gridUnit * 24
+
+    Layout.minimumWidth: hiddenIconsOnly ? hiddenItemsView.implicitWidth : appletSize
+    Layout.minimumHeight: hiddenIconsOnly ? hiddenItemsView.implicitHeight : appletSize
+    Layout.preferredWidth: Layout.minimumWidth
+    Layout.preferredHeight: Layout.minimumHeight
+    Layout.maximumWidth: hiddenIconsOnly ? hiddenItemsView.implicitWidth : Infinity
+    Layout.maximumHeight: hiddenIconsOnly ? hiddenItemsView.implicitHeight : Infinity
+    implicitWidth: Layout.preferredWidth
+    implicitHeight: Layout.preferredHeight
 
     property alias hiddenLayout: hiddenItemsView.layout
     property alias plasmoidContainer: container
@@ -27,6 +39,7 @@ Item {
     // Header
     PlasmaExtras.PlasmoidHeading {
         id: plasmoidHeading
+        visible: !popup.hiddenIconsOnly
         anchors {
             top: parent.top
             left: parent.left
@@ -44,16 +57,19 @@ Item {
         anchors.fill: parent
         // TODO: remove this so the scrollview fully touches the header;
         // add top padding internally
-        spacing: plasmoidHeading.bottomPadding
+        spacing: popup.hiddenIconsOnly ? 0 : plasmoidHeading.bottomPadding
 
         // Header content layout
         RowLayout {
             id: trayHeading
             Layout.fillWidth: true
+            visible: !popup.hiddenIconsOnly
 
             PlasmaComponents.ToolButton {
                 id: backButton
+                // VictoriOS: back to the hidden icons only from one of them, as in Windows
                 visible: systemTrayState.activeApplet && systemTrayState.activeApplet.expanded && (popup.hiddenLayout.itemCount > 0)
+                    && !!systemTrayState.activeApplet.parent && !systemTrayState.activeApplet.parent.inVisibleLayout
                 icon.name: mirrored ? "go-previous-symbolic-rtl" : "go-previous-symbolic"
 
                 display: PlasmaComponents.AbstractButton.IconOnly
@@ -269,7 +285,6 @@ Item {
             id: hiddenItemsView
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: Kirigami.Units.smallSpacing
             visible: !systemTrayState.activeApplet
 
             KeyNavigation.up: pinButton

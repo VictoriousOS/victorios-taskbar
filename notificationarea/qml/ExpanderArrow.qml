@@ -1,9 +1,14 @@
 /*
     SPDX-FileCopyrightText: 2013 Sebastian Kügler <sebas@kde.org>
     SPDX-FileCopyrightText: 2015 Marco Martin <mart@kde.org>
+    SPDX-FileCopyrightText: 2026 VictoriOS contributors
 
     SPDX-License-Identifier: LGPL-2.0-or-later
 */
+
+// VictoriOS: Windows' "^" (Show hidden icons), first in the notification area, with Windows'
+// hover tile. An icon dragged onto it is hidden; holding a dragged icon over it opens the
+// hidden icons, so it can be dropped among them.
 
 import QtQuick
 
@@ -16,9 +21,10 @@ PlasmaCore.ToolTipArea {
 
     readonly property int arrowAnimationDuration: Kirigami.Units.shortDuration
     property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
-    property int iconSize: Kirigami.Units.iconSizes.smallMedium
-    implicitWidth: iconSize
-    implicitHeight: iconSize
+    property int iconSize: Kirigami.Units.iconSizes.small
+    // a narrow cell, as in Windows
+    implicitWidth: vertical ? iconSize : iconSize + Kirigami.Units.smallSpacing * 2
+    implicitHeight: vertical ? iconSize + Kirigami.Units.smallSpacing * 2 : iconSize
     activeFocusOnTab: true
 
     Accessible.name: subText
@@ -37,6 +43,8 @@ PlasmaCore.ToolTipArea {
     }
 
     subText: systemTrayState.expanded ? i18n("Close popup") : i18n("Show hidden icons")
+    // no tooltip over the hidden icons once they are open
+    active: !systemTrayState.expanded
 
     property bool wasExpanded
 
@@ -52,8 +60,45 @@ PlasmaCore.ToolTipArea {
         }
     }
 
-    Kirigami.Icon {
+    HoverHandler {
+        id: hover
+    }
+
+    // Windows' hover tile; it stays while the hidden icons are open
+    readonly property bool hiddenIconsOpen: systemTrayState.expanded && !systemTrayState.activeApplet
+    Rectangle {
         anchors.fill: parent
+        readonly property color ink: Kirigami.Theme.textColor
+        color: Qt.rgba(ink.r, ink.g, ink.b, tooltip.hiddenIconsOpen || dropArea.containsDrag ? 0.08 : hover.hovered ? 0.12 : 0)
+        Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+    }
+
+    // an icon dragged here: hide it; held here: open the hidden icons
+    DropArea {
+        id: dropArea
+        anchors.fill: parent
+        keys: [root.dragMimeType]
+        onEntered: openTimer.restart()
+        onExited: openTimer.stop()
+        onDropped: drop => {
+            openTimer.stop();
+            const itemId = drop.getDataAsString(root.dragMimeType);
+            if (itemId) {
+                root.hideDroppedItem(itemId);
+                drop.accept(Qt.MoveAction);
+            }
+        }
+        Timer {
+            id: openTimer
+            interval: Kirigami.Units.longDuration * 3
+            onTriggered: if (!systemTrayState.expanded) systemTrayState.expanded = true
+        }
+    }
+
+    Kirigami.Icon {
+        anchors.centerIn: parent
+        width: tooltip.iconSize
+        height: width
 
         rotation: systemTrayState.expanded ? 180 : 0
         Behavior on rotation {
@@ -82,7 +127,9 @@ PlasmaCore.ToolTipArea {
     }
 
     Kirigami.Icon {
-        anchors.fill: parent
+        anchors.centerIn: parent
+        width: tooltip.iconSize
+        height: width
 
         rotation: systemTrayState.expanded ? 0 : -180
         Behavior on rotation {

@@ -16,6 +16,7 @@ static const QString SHOW_ALL_ITEMS_KEY = QStringLiteral("showAllItems");
 static const QString SHOWN_ITEMS_KEY = QStringLiteral("shownItems");
 static const QString HIDDEN_ITEMS_KEY = QStringLiteral("hiddenItems");
 static const QString DISABLED_SNIS_KEY = QStringLiteral("disabledStatusNotifiers");
+static const QString ITEM_ORDER_KEY = QStringLiteral("itemOrder");
 
 SystemTraySettings::SystemTraySettings(KConfigLoader *config, QObject *parent)
     : QObject(parent)
@@ -94,6 +95,49 @@ const QStringList SystemTraySettings::shownItems() const
 const QStringList SystemTraySettings::hiddenItems() const
 {
     return config->property(HIDDEN_ITEMS_KEY).toStringList();
+}
+
+const QStringList SystemTraySettings::itemOrder() const
+{
+    return config->property(ITEM_ORDER_KEY).toStringList();
+}
+
+void SystemTraySettings::placeItem(const QString &itemId, const QStringList &visibleOrder)
+{
+    QStringList hidden = hiddenItems();
+    hidden.removeAll(itemId);
+    QStringList shown = shownItems();
+    if (!shown.contains(itemId)) {
+        shown.append(itemId);
+    }
+    // the icons on show in their new order, then the others in the order they had
+    QStringList order = visibleOrder;
+    if (!order.contains(itemId)) {
+        order.append(itemId);
+    }
+    for (const QString &id : itemOrder()) {
+        if (!order.contains(id)) {
+            order.append(id);
+        }
+    }
+    order.removeAll(QString());
+    order.removeDuplicates();
+
+    writeConfigValue(HIDDEN_ITEMS_KEY, hidden);
+    writeConfigValue(SHOWN_ITEMS_KEY, shown);
+    writeConfigValue(ITEM_ORDER_KEY, order);
+}
+
+void SystemTraySettings::hideItem(const QString &itemId)
+{
+    QStringList shown = shownItems();
+    shown.removeAll(itemId);
+    QStringList hidden = hiddenItems();
+    if (!hidden.contains(itemId)) {
+        hidden.append(itemId);
+    }
+    writeConfigValue(SHOWN_ITEMS_KEY, shown);
+    writeConfigValue(HIDDEN_ITEMS_KEY, hidden);
 }
 
 void SystemTraySettings::cleanupPlugin(const QString &pluginId)

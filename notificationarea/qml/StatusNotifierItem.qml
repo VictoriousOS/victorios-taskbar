@@ -17,10 +17,11 @@ AbstractItem {
 
     itemId: model?.Id ?? ""
     text: model?.Title || model?.ToolTipTitle || ""
-    mainText: inVisibleLayout || (model?.ToolTipTitle !== "" && model?.ToolTipTitle !== text) ? model?.ToolTipTitle ?? "" : ""
+    // VictoriOS: always the name (the hidden icons have no labels)
+    mainText: model?.ToolTipTitle || text
     subText: model?.ToolTipSubTitle ?? ""
     textFormat: Text.AutoText
-    active: inVisibleLayout || text != mainText || subText.length > 0
+    active: true
 
     Kirigami.Icon {
         id: iconItem

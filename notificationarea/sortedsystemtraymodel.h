@@ -6,7 +6,10 @@
 
 #pragma once
 
+#include <QPointer>
 #include <QSortFilterProxyModel>
+
+class SystemTraySettings;
 
 class SortedSystemTrayModel : public QSortFilterProxyModel
 {
@@ -17,7 +20,7 @@ public:
         SystemTray,
     };
 
-    explicit SortedSystemTrayModel(SortingType sorting, QObject *parent = nullptr);
+    explicit SortedSystemTrayModel(SortingType sorting, QPointer<SystemTraySettings> settings, QObject *parent = nullptr);
 
 protected:
     bool lessThan(const QModelIndex &source_left, const QModelIndex &source_right) const override;
@@ -30,4 +33,5 @@ private:
     int compareCategoriesOrderly(const QModelIndex &left, const QModelIndex &right) const;
 
     SortingType m_sorting;
+    QPointer<SystemTraySettings> m_settings;
 };

@@ -154,20 +154,20 @@ static void showSystemTrayMenuWayland(QMenu *menu, QQuickItem *trayItem, Plasma:
     menu->popup(trayWindow->screen()->geometry().topLeft());
 }
 
-SystemTray::SystemTray(QObject *parent, const KPluginMetaData &data, const QVariantList &args)
+NotificationArea::NotificationArea(QObject *parent, const KPluginMetaData &data, const QVariantList &args)
     : Plasma::Containment(parent, data, args)
 {
     setHasConfigurationInterface(true);
     setContainmentDisplayHints(Plasma::Types::ContainmentDrawsPlasmoidHeading | Plasma::Types::ContainmentForcesSquarePlasmoids);
 }
 
-SystemTray::~SystemTray()
+NotificationArea::~NotificationArea()
 {
     // When the applet is about to be deleted, delete now to avoid calling loadConfig()
     delete m_settings;
 }
 
-void SystemTray::init()
+void NotificationArea::init()
 {
     // run this before doing any config restore
     migrateFromSystrayContainer();
@@ -177,7 +177,7 @@ void SystemTray::init()
     initSettingsAndRegistry();
 
     // we don't want to automatically propagate the activated signal from the Applet to the Containment
-    // even if SystemTray is of type Containment, it is de facto Applet and should act like one
+    // even if NotificationArea is of type Containment, it is de facto Applet and should act like one
     connect(this, &Containment::appletAdded, this, [this](Plasma::Applet *applet) {
         disconnect(applet, &Applet::activated, this, &Applet::activated);
     });
@@ -196,21 +196,21 @@ void SystemTray::init()
     }
 }
 
-void SystemTray::initSettingsAndRegistry()
+void NotificationArea::initSettingsAndRegistry()
 {
     if (!m_settings) {
         m_settings = new SystemTraySettings(configScheme(), this);
-        connect(m_settings, &SystemTraySettings::enabledPluginsChanged, this, &SystemTray::onEnabledAppletsChanged);
+        connect(m_settings, &SystemTraySettings::enabledPluginsChanged, this, &NotificationArea::onEnabledAppletsChanged);
     }
 
     if (!m_plasmoidRegistry) {
         m_plasmoidRegistry = new PlasmoidRegistry(m_settings, this);
-        connect(m_plasmoidRegistry, &PlasmoidRegistry::plasmoidEnabled, this, &SystemTray::startApplet);
-        connect(m_plasmoidRegistry, &PlasmoidRegistry::plasmoidStopped, this, &SystemTray::stopApplet);
+        connect(m_plasmoidRegistry, &PlasmoidRegistry::plasmoidEnabled, this, &NotificationArea::startApplet);
+        connect(m_plasmoidRegistry, &PlasmoidRegistry::plasmoidStopped, this, &NotificationArea::stopApplet);
     }
 }
 
-void SystemTray::migrateFromSystrayContainer()
+void NotificationArea::migrateFromSystrayContainer()
 {
     // Search the old systray containment config group
     KConfigGroup rootCg(corona()->config(), QStringLiteral("Containments"));
@@ -270,7 +270,7 @@ void SystemTray::migrateFromSystrayContainer()
     }
 }
 
-void SystemTray::restoreContents(KConfigGroup &group)
+void NotificationArea::restoreContents(KConfigGroup &group)
 {
     if (!isContainment()) {
         qCWarning(SYSTEM_TRAY) << "Loaded as an applet, this shouldn't have happened";
@@ -297,7 +297,7 @@ void SystemTray::restoreContents(KConfigGroup &group)
     m_plasmoidRegistry->init();
 }
 
-void SystemTray::showPlasmoidMenu(QQuickItem *appletInterface, int x, int y)
+void NotificationArea::showPlasmoidMenu(QQuickItem *appletInterface, int x, int y)
 {
     if (!appletInterface) {
         return;
@@ -364,7 +364,7 @@ void SystemTray::showPlasmoidMenu(QQuickItem *appletInterface, int x, int y)
     }
 }
 
-QPointF SystemTray::popupPosition(QQuickItem *visualParent, int x, int y)
+QPointF NotificationArea::popupPosition(QQuickItem *visualParent, int x, int y)
 {
     if (!visualParent) {
         return {0, 0};
@@ -412,7 +412,7 @@ QPointF SystemTray::popupPosition(QQuickItem *visualParent, int x, int y)
     return QPoint();
 }
 
-bool SystemTray::isSystemTrayApplet(const QString &appletId)
+bool NotificationArea::isSystemTrayApplet(const QString &appletId)
 {
     if (m_plasmoidRegistry) {
         return m_plasmoidRegistry->isSystemTrayApplet(appletId);
@@ -420,14 +420,14 @@ bool SystemTray::isSystemTrayApplet(const QString &appletId)
     return false;
 }
 
-SystemTrayModel *SystemTray::systemTrayModel()
+SystemTrayModel *NotificationArea::systemTrayModel()
 {
     if (!m_systemTrayModel) {
         m_systemTrayModel = new SystemTrayModel(this);
 
         m_plasmoidModel = new PlasmoidModel(m_settings, m_plasmoidRegistry, m_systemTrayModel);
-        connect(this, &SystemTray::appletAdded, m_plasmoidModel, &PlasmoidModel::addApplet);
-        connect(this, &SystemTray::appletRemoved, m_plasmoidModel, &PlasmoidModel::removeApplet);
+        connect(this, &NotificationArea::appletAdded, m_plasmoidModel, &PlasmoidModel::addApplet);
+        connect(this, &NotificationArea::appletRemoved, m_plasmoidModel, &PlasmoidModel::removeApplet);
         for (auto applet : applets()) {
             m_plasmoidModel->addApplet(applet);
         }
@@ -441,25 +441,25 @@ SystemTrayModel *SystemTray::systemTrayModel()
     return m_systemTrayModel;
 }
 
-QAbstractItemModel *SystemTray::sortedSystemTrayModel()
+QAbstractItemModel *NotificationArea::sortedSystemTrayModel()
 {
     if (!m_sortedSystemTrayModel) {
-        m_sortedSystemTrayModel = new SortedSystemTrayModel(SortedSystemTrayModel::SortingType::SystemTray, this);
+        m_sortedSystemTrayModel = new SortedSystemTrayModel(SortedSystemTrayModel::SortingType::SystemTray, m_settings, this);
         m_sortedSystemTrayModel->setSourceModel(systemTrayModel());
     }
     return m_sortedSystemTrayModel;
 }
 
-QAbstractItemModel *SystemTray::configSystemTrayModel()
+QAbstractItemModel *NotificationArea::configSystemTrayModel()
 {
     if (!m_configSystemTrayModel) {
-        m_configSystemTrayModel = new SortedSystemTrayModel(SortedSystemTrayModel::SortingType::ConfigurationPage, this);
+        m_configSystemTrayModel = new SortedSystemTrayModel(SortedSystemTrayModel::SortingType::ConfigurationPage, m_settings, this);
         m_configSystemTrayModel->setSourceModel(systemTrayModel());
     }
     return m_configSystemTrayModel;
 }
 
-void SystemTray::onEnabledAppletsChanged()
+void NotificationArea::onEnabledAppletsChanged()
 {
     // remove all that are not allowed anymore
     const auto appletsList = applets();
@@ -482,7 +482,7 @@ void SystemTray::onEnabledAppletsChanged()
     }
 }
 
-void SystemTray::startApplet(const QString &pluginId)
+void NotificationArea::startApplet(const QString &pluginId)
 {
     const auto appletsList = applets();
     for (Plasma::Applet *applet : appletsList) {
@@ -522,7 +522,7 @@ void SystemTray::startApplet(const QString &pluginId)
     }
 }
 
-void SystemTray::stopApplet(const QString &pluginId)
+void NotificationArea::stopApplet(const QString &pluginId)
 {
     const auto appletsList = applets();
     for (Plasma::Applet *applet : appletsList) {
@@ -532,7 +532,7 @@ void SystemTray::stopApplet(const QString &pluginId)
     }
 }
 
-void SystemTray::stackItemBefore(QQuickItem *newItem, QQuickItem *beforeItem)
+void NotificationArea::stackItemBefore(QQuickItem *newItem, QQuickItem *beforeItem)
 {
     if (!newItem || !beforeItem) {
         return;
@@ -540,7 +540,7 @@ void SystemTray::stackItemBefore(QQuickItem *newItem, QQuickItem *beforeItem)
     newItem->stackBefore(beforeItem);
 }
 
-void SystemTray::stackItemAfter(QQuickItem *newItem, QQuickItem *afterItem)
+void NotificationArea::stackItemAfter(QQuickItem *newItem, QQuickItem *afterItem)
 {
     if (!newItem || !afterItem) {
         return;
@@ -548,7 +548,7 @@ void SystemTray::stackItemAfter(QQuickItem *newItem, QQuickItem *afterItem)
     newItem->stackAfter(afterItem);
 }
 
-void SystemTray::activate(const QString &service, QPoint pos, QQuickItem *statusNotifierIcon)
+void NotificationArea::activate(const QString &service, QPoint pos, QQuickItem *statusNotifierIcon)
 {
     const auto source = StatusNotifierItemHost::self()->itemForService(service);
 
@@ -583,7 +583,7 @@ void SystemTray::activate(const QString &service, QPoint pos, QQuickItem *status
     });
 }
 
-void SystemTray::secondaryActivate(const QString &service, QPoint pos)
+void NotificationArea::secondaryActivate(const QString &service, QPoint pos)
 {
     const auto source = StatusNotifierItemHost::self()->itemForService(service);
 
@@ -605,7 +605,7 @@ void SystemTray::secondaryActivate(const QString &service, QPoint pos)
     });
 }
 
-void SystemTray::openContextMenu(const QString &service, QPoint pos, QQuickItem *statusNotifierIcon)
+void NotificationArea::openContextMenu(const QString &service, QPoint pos, QQuickItem *statusNotifierIcon)
 {
     const auto source = StatusNotifierItemHost::self()->itemForService(service);
 
@@ -649,7 +649,7 @@ void SystemTray::openContextMenu(const QString &service, QPoint pos, QQuickItem 
     });
 }
 
-void SystemTray::scroll(const QString &service, int delta, const QString &direction)
+void NotificationArea::scroll(const QString &service, int delta, const QString &direction)
 {
     const auto source = StatusNotifierItemHost::self()->itemForService(service);
 
@@ -661,7 +661,23 @@ void SystemTray::scroll(const QString &service, int delta, const QString &direct
     source->scroll(delta, direction);
 }
 
-K_PLUGIN_CLASS_WITH_JSON(SystemTray, "metadata.json")
+void NotificationArea::placeItem(const QString &itemId, const QStringList &visibleOrder)
+{
+    if (m_settings && !itemId.isEmpty()) {
+        m_settings->placeItem(itemId, visibleOrder);
+        Q_EMIT configNeedsSaving();
+    }
+}
+
+void NotificationArea::hideItem(const QString &itemId)
+{
+    if (m_settings && !itemId.isEmpty()) {
+        m_settings->hideItem(itemId);
+        Q_EMIT configNeedsSaving();
+    }
+}
+
+K_PLUGIN_CLASS_WITH_JSON(NotificationArea, "metadata.json")
 
 #include "systemtray.moc"
 
