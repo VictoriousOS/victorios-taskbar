@@ -31,12 +31,9 @@ var right = panel.addWidget("org.kde.plasma.panelspacer");
 right.currentConfigGroup = ["General"];
 right.writeConfig("expanding", true);
 
-panel.addWidget("org.kde.plasma.systemtray");
-
-var clock = panel.addWidget("org.kde.plasma.digitalclock");
-clock.currentConfigGroup = ["Appearance"];
-clock.writeConfig("showDate", true);
-clock.writeConfig("dateDisplayFormat", "BelowTime");
-clock.writeConfig("dateFormat", "shortDate");
+// the notification area, the clock, then the notifications (Windows 11's bell after the clock)
+panel.addWidget("org.victorios.notificationarea");
+panel.addWidget("org.victorios.clock");
+panel.addWidget("org.victorios.actioncenter");
 
 panel.addWidget("org.victorios.showdesktop");

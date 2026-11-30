@@ -24,16 +24,14 @@ tasks.writeConfig("launchers", launchers);
 tasks.writeConfig("combineButtons", 0);
 tasks.writeConfig("windowsStyle", true);
 
-// the notification area (with the notifications button, Windows' Action Center)
-panel.addWidget("org.kde.plasma.systemtray");
+// the notification area: the hidden icons behind the "^", then network, volume, battery...
+panel.addWidget("org.victorios.notificationarea");
 
-// the clock, with the date under the time
-var clock = panel.addWidget("org.kde.plasma.digitalclock");
-clock.currentConfigGroup = ["Appearance"];
-clock.writeConfig("showDate", true);
-clock.writeConfig("dateDisplayFormat", "BelowTime");
-clock.writeConfig("dateFormat", "shortDate");
-clock.writeConfig("use24hFormat", 1);   // the locale decides
+// the clock: the time over the date; a click opens the calendar
+panel.addWidget("org.victorios.clock");
+
+// the Action Center: the notifications (and their popups), Focus assist, the quick actions
+panel.addWidget("org.victorios.actioncenter");
 
 // Show desktop, at the very end
 panel.addWidget("org.victorios.showdesktop");

@@ -19,12 +19,15 @@ tasks.writeConfig("launchers", launchers);
 tasks.writeConfig("combineButtons", 0);
 tasks.writeConfig("windowsStyle", true);
 
-panel.addWidget("org.kde.plasma.systemtray");
+panel.addWidget("org.victorios.notificationarea");
 
-var clock = panel.addWidget("org.kde.plasma.digitalclock");
-clock.currentConfigGroup = ["Appearance"];
-clock.writeConfig("showDate", true);
-clock.writeConfig("dateDisplayFormat", "BelowTime");
-clock.writeConfig("dateFormat", "shortDate");
+// Windows 7 had no Action Center button, but its notifications still need the Action Center
+// (it shows their popups): in its Windows 7 form, a small icon next to the notification area
+// (where Windows 7's Action Center flag was), with the notifications in a flyout
+var actionCenter = panel.addWidget("org.victorios.actioncenter");
+actionCenter.currentConfigGroup = ["General"];
+actionCenter.writeConfig("trayIcon", true);
+
+panel.addWidget("org.victorios.clock");
 
 panel.addWidget("org.victorios.showdesktop");
