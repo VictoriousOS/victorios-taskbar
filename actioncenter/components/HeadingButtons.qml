@@ -16,7 +16,7 @@ import org.kde.notificationmanager as NotificationManager
 
 import org.kde.coreaddons as KCoreAddons
 
-import plasma.applet.org.kde.plasma.notifications as Notifications
+import plasma.applet.org.victorios.actioncenter as Notifications
 
 RowLayout {
     id: headingButtons

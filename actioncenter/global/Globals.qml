@@ -17,7 +17,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.notificationmanager as NotificationManager
 import org.kde.taskmanager as TaskManager
 
-import plasma.applet.org.kde.plasma.notifications as Notifications
+import plasma.applet.org.victorios.actioncenter as Notifications
 
 import ".."
 
@@ -75,6 +75,10 @@ QtObject {
 
     // all notification plasmoids
     property var plasmoidItems: []
+
+    // VictoriOS: Plasma's own notifications applet is loaded too (say, in a Plasma system tray):
+    // it shows the popups, and we show none, so that each notification pops up once
+    readonly property bool standingBack: plasmoid ? plasmoid.plasmaNotificationsPresent : false
 
     property int popupLocation: {
         // if we are on mobile, we can ignore the settings totally and just
@@ -182,11 +186,11 @@ QtObject {
     // Make it wider when on the top or the bottom center, since there's more horizontal
     // space available without looking weird
     // On mobile however we don't really want to have larger notifications
-    property int popupWidth: (popupLocation & Qt.AlignHCenter) && !Kirigami.Settings.isMobile ? Kirigami.Units.gridUnit * 22 : Kirigami.Units.gridUnit * 18
-    property int popupEdgeDistance: Kirigami.Units.gridUnit * 2
-    // Reduce spacing between popups when centered so the stack doesn't intrude into the
-    // view as much
-    property int popupSpacing: (popupLocation & Qt.AlignHCenter) && !Kirigami.Settings.isMobile ? Kirigami.Units.smallSpacing : Kirigami.Units.gridUnit
+    // VictoriOS: Windows 10's toasts: 20 grid units wide, close to the screen's corner and to
+    // each other
+    property int popupWidth: (popupLocation & Qt.AlignHCenter) && !Kirigami.Settings.isMobile ? Kirigami.Units.gridUnit * 22 : Kirigami.Units.gridUnit * 20
+    property int popupEdgeDistance: Kirigami.Units.largeSpacing * 2
+    property int popupSpacing: Kirigami.Units.smallSpacing * 2
 
     // How much vertical screen real estate the notification popups may consume
     readonly property real popupMaximumScreenFill: 0.8
@@ -427,7 +431,7 @@ QtObject {
     }
 
     property NotificationManager.Notifications popupNotificationsModel: NotificationManager.Notifications {
-        limit: plasmoid ? (Math.ceil(globals.screenRect.height / (Kirigami.Units.gridUnit * 4))) : 0
+        limit: plasmoid && !globals.standingBack ? (Math.ceil(globals.screenRect.height / (Kirigami.Units.gridUnit * 4))) : 0
         showExpired: false
         showDismissed: false
         showAddedDuringInhibition: false

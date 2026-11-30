@@ -14,11 +14,13 @@ import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrolsaddons as KQuickControlsAddons
 
 import org.kde.notificationmanager as NotificationManager
-import plasma.applet.org.kde.plasma.notifications as Notifications
+import plasma.applet.org.victorios.actioncenter as Notifications
 
 import "../components" as Components
 
 
+// VictoriOS: a Windows 10 toast: the app's name at the top, then the picture on the left and
+// the title and text beside it.
 BaseDelegate {
     id: delegateRoot
 
@@ -97,7 +99,7 @@ BaseDelegate {
         Layout.topMargin: delegateRoot.hasBodyText || icon.visible ? Kirigami.Units.smallSpacing : 0
         Layout.fillWidth: true
         Layout.row: 2
-        Layout.column: delegateRoot.__firstColumn
+        Layout.column: delegateRoot.__firstColumn + (icon.visible ? 1 : 0)
         Layout.columnSpan: icon.visible ? 1 : 2
         modelInterface: delegateRoot.modelInterface
 
@@ -113,8 +115,9 @@ BaseDelegate {
         // Base layout intentionally has no row spacing, so add top padding here
         Layout.topMargin: Kirigami.Units.smallSpacing
         Layout.row: 2
-        Layout.column: delegateRoot.__firstColumn + 1
+        Layout.column: delegateRoot.__firstColumn
         Layout.rowSpan: 2
+        Layout.alignment: Qt.AlignTop
         modelInterface: delegateRoot.modelInterface
     }
 
@@ -124,7 +127,7 @@ BaseDelegate {
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.row: summary.visible ? 3 : 2
-        Layout.column: delegateRoot.__firstColumn
+        Layout.column: delegateRoot.__firstColumn + (icon.visible ? 1 : 0)
         Layout.columnSpan: icon.visible ? 1 : 2
         Layout.maximumHeight: Kirigami.Units.gridUnit * delegateRoot.modelInterface.maximumLineCount
         // The body doesn't need to influence the implicit width in any way, this avoids a binding loop

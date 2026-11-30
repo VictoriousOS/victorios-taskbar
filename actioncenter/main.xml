@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <!-- false: Windows 10's Action Center button at the end of the taskbar, opening the
+         full-height panel at the screen's edge. true: Windows 7's form, a small icon next to
+         the notification area, opening a flyout of the same size as the tray's -->
+    <entry name="trayIcon" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- the quick actions: only the first row (Collapse) or all of them (Expand) -->
+    <entry name="quickActionsCollapsed" type="Bool">
+      <default>false</default>
+    </entry>
+  </group>
+</kcfg>

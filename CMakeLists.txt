@@ -11,9 +11,12 @@ include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 include(ECMQtDeclareLoggingCategory)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Qml Quick)
-find_package(KF6 REQUIRED COMPONENTS Config I18n KIO Notifications Service WindowSystem Package)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick WaylandClient)
+find_package(KF6 REQUIRED COMPONENTS Config CoreAddons GlobalAccel I18n KIO Notifications Service WindowSystem Package)
 find_package(Plasma REQUIRED)
+find_package(PlasmaQuick REQUIRED)
+find_package(Wayland REQUIRED COMPONENTS Client)
+find_package(PlasmaWaylandProtocols REQUIRED)
 find_package(PlasmaActivities REQUIRED)
 find_package(PlasmaActivitiesStats REQUIRED)
 find_package(KSysGuard REQUIRED)
@@ -21,6 +24,10 @@ find_package(LibNotificationManager REQUIRED)
 
 # the taskbar itself: a fork of Plasma's task manager (C++ and QML)
 add_subdirectory(taskbar)
+
+# the Action Center: a fork of Plasma's notifications applet (the notification server and its
+# popups, the notification history, Focus assist and the quick actions)
+add_subdirectory(actioncenter)
 
 # the buttons around it, and the clock (QML only)
 foreach(applet startbutton search taskview showdesktop clock)
@@ -35,3 +42,5 @@ endforeach()
 
 # helper for Shift+right-click > Cascade / Stacked / Side by side
 install(PROGRAMS libexec/arrange DESTINATION libexec/victorios-taskbar)
+# the Action Center's quick actions (Wi-Fi, Bluetooth, airplane mode, Night light, ...)
+install(PROGRAMS libexec/quick-actions DESTINATION libexec/victorios-taskbar)

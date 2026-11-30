@@ -19,10 +19,17 @@ import org.kde.config as KConfig
 
 import org.kde.notificationmanager as NotificationManager
 
-import plasma.applet.org.kde.plasma.notifications as Notifications
+import plasma.applet.org.victorios.actioncenter as Notifications
 
+// VictoriOS: the Action Center (Windows 10). Plasma's notifications applet with its own button
+// (CompactRepresentation.qml), the Action Center panel (FullRepresentation.qml) and the quick
+// actions (QuickActions.qml). As in Plasma, this applet is what shows the notification popups
+// (global/Globals.qml) and makes the shell the notification server, so every VictoriOS taskbar
+// layout has one.
 PlasmoidItem {
     id: root
+
+    toolTipMainText: i18nc("@info:tooltip", "Action Center")
 
     readonly property int unreadCount: Math.min(99, historyModel.unreadNotificationsCount)
 
@@ -153,6 +160,7 @@ PlasmoidItem {
     compactRepresentation: CompactRepresentation {
         activeCount: Notifications.Globals.popupNotificationsModel.activeNotificationsCount
         unreadCount: root.unreadCount
+        count: historyModel.count
 
         jobsCount: historyModel.activeJobsCount
         jobsPercentage: historyModel.jobsPercentage
@@ -169,6 +177,14 @@ PlasmoidItem {
 
     NotificationManager.Settings {
         id: notificationSettings
+    }
+
+    // VictoriOS: the history's counts, for tests (off unless the
+    // org.victorios.actioncenter.debug logging rule is on)
+    LoggingCategory {
+        id: testLog
+        name: "org.victorios.actioncenter"
+        defaultLogLevel: LoggingCategory.Warning
     }
 
     NotificationManager.Notifications {
@@ -192,12 +208,15 @@ PlasmoidItem {
             return urgencies;
         }
 
+        onUnreadNotificationsCountChanged: console.debug(testLog, "history", count, "unread", unreadNotificationsCount)
         onCountChanged: {
+            console.debug(testLog, "history", count, "unread", unreadNotificationsCount);
             if (count === 0) {
                 root.closePlasmoid();
             }
         }
     }
+
 
     Notifications.JobAggregator {
         id: jobAggregator
@@ -233,6 +252,15 @@ PlasmoidItem {
     }
 
     Plasmoid.contextualActions: [
+        // VictoriOS: Focus assist (Do not disturb) from the button's menu, as in Windows 10
+        PlasmaCore.Action {
+            text: i18nc("@action:inmenu", "Focus assist")
+            icon.name: "notifications-disabled"
+            checkable: true
+            checked: Notifications.Globals.inhibited
+            visible: NotificationManager.Server.valid
+            onTriggered: Notifications.Globals.toggleDoNotDisturbMode()
+        },
         PlasmaCore.Action {
             id: clearHistory
             text: i18n("Clear All Notifications")

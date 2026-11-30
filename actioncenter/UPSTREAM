@@ -1,0 +1,5 @@
+Forked from KDE Plasma's notifications applet, plasma-workspace v6.6.7, applets/notifications
+https://invent.kde.org/plasma/plasma-workspace/-/tree/v6.6.7/applets/notifications
+(archive sha256 f32fbf0567ba3f65d6acfc7b253c790b48ec6c98b065ec40dafcf733166dc17e)
+License: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL (see the SPDX headers and ../LICENSES).
+Changes: see the VictoriOS comments and git history.

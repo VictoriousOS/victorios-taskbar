@@ -1,0 +1,131 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 VictoriOS contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# The Action Center's quick actions (Windows 10's tiles), mapped to what Plasma uses:
+#   quick-actions status             one "name=state" line each; state is on, off, or none
+#                                    (not on this computer); brightness is "current/max"
+#   quick-actions toggle NAME        wifi | bluetooth | airplane | nightlight
+#   quick-actions project            Windows+P: KScreen's display switcher
+#   quick-actions brightness N       set the screen brightness (0..max)
+# Wi-Fi goes through NetworkManager (nmcli), Bluetooth and airplane mode through rfkill,
+# Night Light through KWin, brightness through PowerDevil, all as the user.
+set -u
+have() { command -v "$1" >/dev/null 2>&1; }
+call() { dbus-send --session --print-reply=literal "$@" 2>/dev/null; }
+
+# rfkill state of one device type (wlan, bluetooth): on (not blocked), off, or none
+rfkill_state() {
+    have rfkill || { echo none; return; }
+    states=$(rfkill -n -o TYPE,SOFT list 2>/dev/null | awk -v t="$1" '$1 == t { print $2 }')
+    [ -n "$states" ] || { echo none; return; }
+    case "$states" in *unblocked*) echo on ;; *) echo off ;; esac
+}
+
+wifi_state() {
+    if have nmcli && nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi; then
+        case $(nmcli -t radio wifi 2>/dev/null) in enabled) echo on ;; *) echo off ;; esac
+    else
+        rfkill_state wlan
+    fi
+}
+
+# airplane mode: every radio is switched off
+airplane_state() {
+    have rfkill || { echo none; return; }
+    states=$(rfkill -n -o SOFT list 2>/dev/null)
+    [ -n "$states" ] || { echo none; return; }
+    case "$states" in *unblocked*) echo off ;; *) echo on ;; esac
+}
+
+nightlight_prop() {
+    call --dest=org.kde.KWin /org/kde/KWin/NightLight org.freedesktop.DBus.Properties.Get \
+        string:org.kde.KWin.NightLight "string:$1" | awk '{ print $NF }'
+}
+nightlight_state() {
+    [ "$(nightlight_prop available)" = true ] || { echo none; return; }
+    if [ "$(nightlight_prop enabled)" = true ] && [ "$(nightlight_prop inhibited)" != true ]; then
+        echo on
+    else
+        echo off
+    fi
+}
+
+# PowerDevil: the brightness API of Plasma 6 (org.kde.ScreenBrightness), else the older one
+first_display() {
+    call --dest=org.kde.ScreenBrightness /org/kde/ScreenBrightness org.freedesktop.DBus.Properties.Get \
+        string:org.kde.ScreenBrightness string:DisplaysDBusNames | tr -d '[]' | awk '{ print $NF; exit }'
+}
+display_prop() {
+    call --dest=org.kde.ScreenBrightness "/org/kde/ScreenBrightness/$1" org.freedesktop.DBus.Properties.Get \
+        string:org.kde.ScreenBrightness.Display "string:$2" | awk '{ print $NF }'
+}
+OLD=/org/kde/Solid/PowerManagement/Actions/BrightnessControl
+brightness_state() {
+    # only for a screen with a backlight (a laptop's), like Windows
+    ls /sys/class/backlight/* >/dev/null 2>&1 || { echo none; return; }
+    d=$(first_display)
+    if [ -n "$d" ]; then
+        cur=$(display_prop "$d" Brightness); max=$(display_prop "$d" MaxBrightness)
+    else
+        cur=$(call --dest=org.kde.Solid.PowerManagement $OLD org.kde.Solid.PowerManagement.Actions.BrightnessControl.brightness | awk '{ print $NF }')
+        max=$(call --dest=org.kde.Solid.PowerManagement $OLD org.kde.Solid.PowerManagement.Actions.BrightnessControl.brightnessMax | awk '{ print $NF }')
+    fi
+    case "$cur$max" in ''|*[!0-9]*) echo none ;; *) echo "$cur/$max" ;; esac
+}
+
+case "${1:-status}" in
+status)
+    echo "wifi=$(wifi_state)"
+    echo "bluetooth=$(rfkill_state bluetooth)"
+    echo "airplane=$(airplane_state)"
+    echo "nightlight=$(nightlight_state)"
+    echo "brightness=$(brightness_state)"
+    have spectacle && echo "snip=on" || echo "snip=none"
+    ;;
+toggle)
+    case "${2:-}" in
+    wifi)
+        if have nmcli && nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi; then
+            [ "$(wifi_state)" = on ] && nmcli radio wifi off || nmcli radio wifi on
+        else
+            [ "$(rfkill_state wlan)" = on ] && rfkill block wlan || rfkill unblock wlan
+        fi ;;
+    bluetooth)
+        [ "$(rfkill_state bluetooth)" = on ] && rfkill block bluetooth || rfkill unblock bluetooth ;;
+    airplane)
+        if [ "$(airplane_state)" = on ]; then
+            rfkill unblock all
+            have nmcli && nmcli radio all on
+        else
+            have nmcli && nmcli radio all off
+            rfkill block all
+        fi ;;
+    nightlight)
+        if [ "$(nightlight_prop enabled)" = true ]; then
+            # KWin's own shortcut: suspends Night Light / turns it back on
+            dbus-send --session --type=method_call --dest=org.kde.kglobalaccel /component/kwin \
+                org.kde.kglobalaccel.Component.invokeShortcut "string:Toggle Night Color"
+        else
+            # switched off in the settings: open them
+            exec kcmshell6 kcm_nightlight
+        fi ;;
+    *) echo "unknown quick action ${2:-}" >&2; exit 2 ;;
+    esac ;;
+project)
+    call --dest=org.kde.kscreen.osdService /org/kde/kscreen/osdService org.kde.kscreen.osdService.showActionSelector >/dev/null \
+        || exec kcmshell6 kcm_kscreen ;;
+brightness)
+    n=${2:?value}
+    case "$n" in *[!0-9]*) echo "bad brightness $n" >&2; exit 2 ;; esac
+    d=$(first_display)
+    if [ -n "$d" ]; then
+        call --dest=org.kde.ScreenBrightness "/org/kde/ScreenBrightness/$d" \
+            org.kde.ScreenBrightness.Display.SetBrightness "int32:$n" uint32:0 >/dev/null
+    else
+        call --dest=org.kde.Solid.PowerManagement $OLD \
+            org.kde.Solid.PowerManagement.Actions.BrightnessControl.setBrightness "int32:$n" >/dev/null
+    fi ;;
+*) echo "usage: quick-actions status | toggle NAME | project | brightness N" >&2; exit 2 ;;
+esac
+exit 0

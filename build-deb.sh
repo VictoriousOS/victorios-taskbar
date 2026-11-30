@@ -18,13 +18,18 @@ cmake --build "$BUILD" -j "$(nproc)"
 DESTDIR=$PKG cmake --install "$BUILD" >/dev/null
 install -D -m 644 "$HERE/LICENSE" "$PKG/usr/share/doc/victorios-taskbar/copyright"
 
-# library dependencies of the plugin, from dpkg-shlibdeps
-so=$(find "$PKG" -name 'org.victorios.taskbar.so' | head -1)
-[ -n "$so" ] || { echo "the taskbar plugin wasn't built" >&2; exit 1; }
+# library dependencies of the plugins, from dpkg-shlibdeps
+sos=""
+for p in taskbar actioncenter; do
+    so=$(find "$PKG" -name "org.victorios.$p.so" | head -1)
+    [ -n "$so" ] || { echo "the $p plugin wasn't built" >&2; exit 1; }
+    sos="$sos $so"
+done
 work=$(mktemp -d)
 mkdir -p "$work/debian"
 printf 'Source: victorios-taskbar\n\nPackage: victorios-taskbar\nArchitecture: any\n' > "$work/debian/control"
-shlibs=$(cd "$work" && dpkg-shlibdeps -O "$so" 2>/dev/null | sed -n 's/^shlibs:Depends=//p')
+# shellcheck disable=SC2086
+shlibs=$(cd "$work" && dpkg-shlibdeps -O $sos 2>/dev/null | sed -n 's/^shlibs:Depends=//p')
 rm -rf "$work"
 plasma=$(dpkg-query -W -f '${Version}' plasma-workspace-dev | sed 's/^\([0-9]*:[0-9]*\.[0-9]*\).*/\1/')
 next=$(echo "$plasma" | awk -F'[:.]' '{ printf "%s:%s.%s", $1, $2, $3 + 1 }')
@@ -39,13 +44,14 @@ Maintainer: VictoriOS contributors <noreply@victorios.invalid>
 Section: kde
 Priority: optional
 Installed-Size: $size
-Depends: ${shlibs:+$shlibs, }plasma-workspace (>= $plasma), plasma-workspace (<< $next), plasma-desktop (>= $plasma), plasma-desktop (<< $next), dbus-bin | dbus
-Recommends: winnux-startmenu
+Depends: ${shlibs:+$shlibs, }plasma-workspace (>= $plasma), plasma-workspace (<< $next), plasma-desktop (>= $plasma), plasma-desktop (<< $next), dbus-bin | dbus, qml6-module-qtquick-shapes, qml6-module-org-kde-quickcharts
+Recommends: winnux-startmenu, network-manager, rfkill, spectacle
 Description: VictoriOS taskbar for KDE Plasma
  A taskbar like Windows 10's for Plasma: the VictoriOS Taskbar (a fork of Plasma's
  task manager with Windows-style buttons, jump lists and Shift+right-click window
- menus), Start, search, Task View and Show desktop buttons, and a "Windows 10
- taskbar" panel layout.
+ menus), Start, search, Task View and Show desktop buttons, the clock with its
+ calendar, the Action Center (a fork of Plasma's notifications: popups, history,
+ Focus assist, quick actions), and Windows 10, 11 and 7 panel layouts.
 EOF
 
 mkdir -p "$OUT"

@@ -15,7 +15,7 @@ import org.kde.kirigami as Kirigami
 
 import org.kde.kquickcontrolsaddons as KQCAddons
 
-import plasma.applet.org.kde.plasma.notifications as Notifications
+import plasma.applet.org.victorios.actioncenter as Notifications
 
 Item {
     id: thumbnailArea

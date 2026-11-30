@@ -11,7 +11,7 @@ import org.kde.kquickcontrolsaddons as KQuickAddons
 import org.kde.kirigami as Kirigami
 
 import org.kde.notificationmanager as NotificationManager
-import plasma.applet.org.kde.plasma.notifications as NotificationsApplet
+import plasma.applet.org.victorios.actioncenter as NotificationsApplet
 
 import "delegates" as Delegates
 
