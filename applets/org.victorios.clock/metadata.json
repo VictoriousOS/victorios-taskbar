@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{"Name": "VictoriOS contributors"}],
+        "Category": "Date and Time",
+        "Description": "The taskbar clock: the time over the date, and a calendar when clicked",
+        "EnabledByDefault": true,
+        "Icon": "preferences-system-time",
+        "Id": "org.victorios.clock",
+        "License": "GPL-2.0+",
+        "Name": "Clock"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

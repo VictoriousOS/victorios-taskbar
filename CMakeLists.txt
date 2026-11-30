@@ -22,8 +22,8 @@ find_package(LibNotificationManager REQUIRED)
 # the taskbar itself: a fork of Plasma's task manager (C++ and QML)
 add_subdirectory(taskbar)
 
-# the buttons around it (QML only)
-foreach(applet startbutton search taskview showdesktop)
+# the buttons around it, and the clock (QML only)
+foreach(applet startbutton search taskview showdesktop clock)
     plasma_install_package(applets/org.victorios.${applet} org.victorios.${applet})
 endforeach()
 
