@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(victorios-taskbar VERSION 0.1.0)
+project(victorios-taskbar VERSION 0.2.0)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -43,7 +43,7 @@ foreach(applet startbutton search taskview showdesktop clock)
 endforeach()
 
 # the panel layouts (Windows 10, 11 and 7)
-foreach(layout windows10 windows11 windows7)
+foreach(layout windows10 windows11 windows7 windows95 windows98)
     install(DIRECTORY layout-templates/org.victorios.taskbar.${layout}
             DESTINATION ${KDE_INSTALL_DATADIR}/plasma/layout-templates)
 endforeach()

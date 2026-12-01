@@ -78,19 +78,28 @@ done
 grep -q "TaskbarMenu" /tmp/org.victorios.taskbar.log && { grep TaskbarMenu /tmp/org.victorios.taskbar.log; fail "taskbar menu"; }
 
 step "the layout templates"
-for l in windows10 windows11 windows7; do
+for l in windows10 windows11 windows7 windows95 windows98; do
     f=/usr/share/plasma/layout-templates/org.victorios.taskbar.$l/contents/layout.js
     [ -f "$f" ] || fail "layout $l not installed"
     python3 -c "import json; json.load(open('/usr/share/plasma/layout-templates/org.victorios.taskbar.$l/metadata.json'))" \
         || fail "layout $l metadata"
     for w in org.victorios.startbutton org.victorios.taskbar org.victorios.notificationarea org.victorios.clock \
-             org.victorios.actioncenter org.victorios.showdesktop; do
+             org.victorios.actioncenter; do
         grep -q "\"$w\"" "$f" || fail "layout $l lacks $w"
     done
+    case $l in
+    windows9*)
+        grep -q 'writeConfig("classic", true)' "$f" || fail "layout $l: not the classic Start button"
+        grep -q 'writeConfig("showDate", false)' "$f" || fail "layout $l: the clock should show the time alone"
+        grep -q '"org.victorios.showdesktop"' "$f" && fail "layout $l: Windows 9x had no Show desktop button" ;;
+    *)
+        grep -q '"org.victorios.showdesktop"' "$f" || fail "layout $l lacks org.victorios.showdesktop" ;;
+    esac
     for w in org.kde.plasma.systemtray org.kde.plasma.digitalclock org.kde.plasma.notifications; do
         grep -q "\"$w\"" "$f" && fail "layout $l still has Plasma's $w"
     done
-    grep -q 'applications:victorios-hub.desktop' "$f" || fail "layout $l doesn't pin the VictoriOS Hub"
+    # (Windows 95 had no Quick Launch: nothing pinned)
+    [ "$l" = windows95 ] || grep -q 'applications:victorios-hub.desktop' "$f" || fail "layout $l doesn't pin the VictoriOS Hub"
 done
 for w in org.victorios.search org.victorios.taskview; do
     grep -q "\"$w\"" /usr/share/plasma/layout-templates/org.victorios.taskbar.windows10/contents/layout.js \
@@ -109,6 +118,7 @@ run_session windows10 windows10 drag
 run_session windows10 windows10-dark dark
 run_session windows11 windows11
 run_session windows7 windows7
+run_session windows98 windows98
 [ "$bad" = 0 ] || fail "the Plasma sessions"
 
 printf '\nALL OK\n'

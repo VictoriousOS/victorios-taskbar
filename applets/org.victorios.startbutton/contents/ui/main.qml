@@ -66,9 +66,14 @@ PlasmoidItem {
             + "org.kde.PlasmaShell.activateLauncherMenu'");
     }
 
+    // The Windows 95/98 Start button: a raised 3D button with the logo and "Start" in bold
+    // (the classic layouts turn it on); otherwise the Windows 10 one, the logo alone.
+    readonly property bool classic: Plasmoid.configuration.classic && !vertical
+
     fullRepresentation: MouseArea {
         id: button
-        Layout.minimumWidth: root.vertical ? -1 : Math.round(height * 1.2)
+        Layout.minimumWidth: root.vertical ? -1
+            : root.classic ? classicFace.implicitWidth : Math.round(height * 1.2)
         Layout.minimumHeight: root.vertical ? Math.round(width * 0.85) : -1
         Layout.preferredWidth: Layout.minimumWidth
         Layout.preferredHeight: Layout.minimumHeight
@@ -84,6 +89,7 @@ PlasmoidItem {
         }
 
         Rectangle {
+            visible: !root.classic
             anchors.fill: parent
             readonly property color ink: Kirigami.Theme.textColor
             color: Qt.rgba(ink.r, ink.g, ink.b, button.pressed ? 0.06 : button.containsMouse ? 0.12 : 0)
@@ -91,6 +97,7 @@ PlasmoidItem {
         }
 
         Kirigami.Icon {
+            visible: !root.classic
             anchors.centerIn: parent
             width: Math.round(Math.min(parent.width, parent.height) * 0.55)
             height: width
@@ -98,6 +105,55 @@ PlasmoidItem {
             active: button.containsMouse
             scale: button.pressed ? 0.9 : 1
             Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+        }
+
+        // the classic button: face, then a two-pixel bevel (light top-left, dark
+        // bottom-right; swapped while pressed), in the color scheme's button colors
+        Item {
+            id: classicFace
+            visible: root.classic
+            anchors.fill: parent
+            anchors.topMargin: 2
+            anchors.bottomMargin: 2
+            implicitWidth: content.implicitWidth + 2 * Kirigami.Units.smallSpacing + 6
+
+            Kirigami.Theme.colorSet: Kirigami.Theme.Button
+            Kirigami.Theme.inherit: false
+            readonly property color face: Kirigami.Theme.backgroundColor
+            readonly property color hilight: Qt.lighter(face, 1.6)
+            readonly property color shadow: Qt.darker(face, 1.5)
+            readonly property color dark: Qt.darker(face, 4)
+            readonly property bool down: button.pressed
+
+            Rectangle { anchors.fill: parent; color: classicFace.dark }                     // outer bottom-right
+            Rectangle { x: 0; y: 0; width: parent.width - 1; height: parent.height - 1
+                        color: classicFace.down ? classicFace.dark : classicFace.hilight }  // outer top-left
+            Rectangle { x: 1; y: 1; width: parent.width - 2; height: parent.height - 2
+                        color: classicFace.down ? classicFace.hilight : classicFace.shadow } // inner bottom-right
+            Rectangle { x: 1; y: 1; width: parent.width - 3; height: parent.height - 3
+                        color: classicFace.down ? classicFace.shadow : classicFace.face }    // inner top-left
+            Rectangle { x: 2; y: 2; width: parent.width - 4; height: parent.height - 4
+                        color: classicFace.face }
+
+            Row {
+                id: content
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: classicFace.down ? 1 : 0
+                anchors.verticalCenterOffset: classicFace.down ? 1 : 0
+                spacing: Math.round(Kirigami.Units.smallSpacing * 1.5)
+                Kirigami.Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Kirigami.Units.iconSizes.small
+                    height: width
+                    source: "start-here"
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: i18nc("@action:button the Start button of the classic taskbar", "Start")
+                    font.bold: true
+                    color: Kirigami.Theme.textColor
+                }
+            }
         }
 
         PlasmaExtras.Menu {

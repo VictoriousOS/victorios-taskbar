@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/LayoutTemplate",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "VictoriOS contributors"
+            }
+        ],
+        "Description": "A bottom panel like the Windows 95 taskbar: the raised Start button, a labelled button per window, notification area, clock",
+        "Icon": "user-desktop",
+        "Id": "org.victorios.taskbar.windows95",
+        "License": "GPL-2.0+",
+        "Name": "Windows 95 taskbar"
+    },
+    "X-Plasma-ContainmentCategories": [
+        "panel"
+    ],
+    "X-Plasma-Shell": "org.kde.plasma.desktop"
+}

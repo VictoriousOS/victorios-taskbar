@@ -2,7 +2,7 @@
 # A Plasma session with a VictoriOS taskbar layout, run by tests/ci-test.sh inside xvfb-run and
 # dbus-run-session, after the package is installed:
 #   session-test.sh LAYOUT NAME [dark] [drag]
-# LAYOUT is windows10 | windows11 | windows7; NAME prefixes the screenshots ($SHOTS/NAME-*.png).
+# LAYOUT is windows10 | windows11 | windows7 | windows95 | windows98; NAME prefixes the screenshots ($SHOTS/NAME-*.png).
 # It starts KWin and plasmashell, puts the layout in place of Plasma's panel, starts plasmashell
 # again (as at the next login), then checks that:
 # - the panel has the VictoriOS clock, notification area and Action Center, and none of
@@ -98,11 +98,10 @@ echo "panel ${PW}x$PH at $PX,$PY; the notification area ends at x=${trayright:-?
 [ -n "$trayright" ] || { fail "the notification area didn't report where it is"; trayright=$((PX + PW - 200)); }
 # after the notification area: the clock, then the Action Center (Windows 10, 11); the Action
 # Center's tray icon, then the clock (Windows 7)
-if [ "$LAYOUT" = windows7 ]; then
-    acx=$((trayright + 14)); clockx=$((trayright + 60))
-else
-    clockx=$((trayright + 30)); acx=$((PX + PW - 30))
-fi
+case $LAYOUT in
+windows7|windows9*) acx=$((trayright + 14)); clockx=$((trayright + 60)) ;;
+*) clockx=$((trayright + 30)); acx=$((PX + PW - 30)) ;;
+esac
 
 # the notification server: plasmashell, through the Action Center
 pid=$(owner_pid org.freedesktop.Notifications)

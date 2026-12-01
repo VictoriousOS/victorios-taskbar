@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/LayoutTemplate",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "VictoriOS contributors"
+            }
+        ],
+        "Description": "A bottom panel like the Windows 98 taskbar: the raised Start button, Quick Launch, a labelled button per window, notification area, clock",
+        "Icon": "user-desktop",
+        "Id": "org.victorios.taskbar.windows98",
+        "License": "GPL-2.0+",
+        "Name": "Windows 98 taskbar"
+    },
+    "X-Plasma-ContainmentCategories": [
+        "panel"
+    ],
+    "X-Plasma-Shell": "org.kde.plasma.desktop"
+}
