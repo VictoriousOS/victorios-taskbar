@@ -66,6 +66,22 @@ PlasmoidItem {
             + "org.kde.PlasmaShell.activateLauncherMenu'");
     }
 
+    // Something dragged onto the button: resting on it opens the Start menu, to drop it
+    // there; dropping it on the button pins it to the Start menu (Windows 7 does both)
+    function quoted(text: string): string {
+        return "'" + text.replace(/'/g, "'\\''") + "'";
+    }
+    function showStart(): void {
+        const anchor = anchorJson();
+        run("winnux-startmenu --show" + (anchor ? " --anchor " + quoted(anchor) : ""));
+    }
+    function pin(urls): void {
+        const files = Array.from(urls).map(u => u.toString()).filter(u => u.startsWith("file://"));
+        if (files.length) {
+            run("winnux-startmenu --pin " + files.map(quoted).join(" "));
+        }
+    }
+
     // The Windows 95/98 Start button: a raised 3D button with the logo and "Start" in bold
     // (the classic layouts turn it on); otherwise the Windows 10 one, the logo alone.
     readonly property bool classic: Plasmoid.configuration.classic && !vertical
@@ -85,6 +101,27 @@ PlasmoidItem {
                 quickLinks.openRelative();
             } else {
                 root.openStart();
+            }
+        }
+
+        DropArea {
+            anchors.fill: parent
+            onEntered: drag => {
+                drag.accepted = drag.hasUrls;
+                if (drag.hasUrls) {
+                    dragOpen.restart();
+                }
+            }
+            onExited: dragOpen.stop()
+            onDropped: drop => {
+                dragOpen.stop();
+                root.pin(drop.urls);
+                drop.accept(Qt.CopyAction);   // (never a move: the file stays where it is)
+            }
+            Timer {
+                id: dragOpen
+                interval: 500
+                onTriggered: root.showStart()
             }
         }
 
