@@ -1,7 +1,7 @@
 #!/bin/sh
 # A Plasma session with a VictoriOS taskbar layout, run by tests/ci-test.sh inside xvfb-run and
 # dbus-run-session, after the package is installed:
-#   session-test.sh LAYOUT NAME [dark] [drag]
+#   session-test.sh LAYOUT NAME [dark] [drag] [order] [menu]
 # LAYOUT is windows10 | windows11 | windows7 | windows95 | windows98; NAME prefixes the screenshots ($SHOTS/NAME-*.png).
 # It starts KWin and plasmashell, puts the layout in place of Plasma's panel, starts plasmashell
 # again (as at the next login), then checks that:
@@ -14,8 +14,8 @@
 # Screenshots: the panel, the toast, the clock's flyout, the hidden icons, the Action Center.
 set -u
 LAYOUT=$1; NAME=$2; shift 2
-DARK=0; DRAG=0
-for a in "$@"; do case "$a" in dark) DARK=1 ;; drag) DRAG=1 ;; esac; done
+DARK=0; DRAG=0; ORDER=0; MENU=0
+for a in "$@"; do case "$a" in dark) DARK=1 ;; drag) DRAG=1 ;; order) ORDER=1 ;; menu) MENU=1 ;; esac; done
 HERE=$(cd "$(dirname "$0")" && pwd)
 SHOTS=${SHOTS:-shots}
 LOG=/tmp/$NAME
@@ -180,6 +180,8 @@ xdotool mousemove "$acx" "$MIDY" click 2; sleep 2
 xdotool mousemove 640 300; sleep 1
 
 [ "$DRAG" = 1 ] && . "$HERE/drag-test.sh"
+[ "$ORDER" = 1 ] && . "$HERE/order-test.sh"
+[ "$MENU" = 1 ] && . "$HERE/menu-test.sh"
 
 # QML errors from our applets in the session
 if grep -E "org[./]victorios[^ ]*\.(qml|js)" "$LOG/plasmashell.log" \

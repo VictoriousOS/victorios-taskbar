@@ -51,6 +51,7 @@ PlasmoidItem {
     TaskbarMenu {
         id: taskbarMenu
         tasksModel: tasks.tasksModel
+        backend: tasks.backend
     }
     Plasmoid.contextualActions: Plasmoid.configuration.windowsStyle ? taskbarMenu.actions : []
 
@@ -532,6 +533,141 @@ PlasmoidItem {
     function removeLauncher(url: url): void {
         if (Plasmoid.immutability !== PlasmaCore.Types.SystemImmutable) {
             tasksModel.requestRemoveLauncher(url);
+        }
+    }
+
+    // VictoriOS: the taskbar remembers where each program's button goes, pinned or not and open
+    // or not (Plasmoid.configuration.taskOrder). Moving a button saves the order; a program
+    // that opens (or is pinned) again goes back between the same neighbours.
+    readonly property bool remembersTaskOrder: Plasmoid.configuration.rememberTaskOrder
+        && tasksModel.sortMode === TaskManager.TasksModel.SortManual
+
+    function taskKey(row: int): string {
+        const index = tasksModel.makeModelIndex(row);
+        const url = tasksModel.data(index, TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon);
+        const key = url ? url.toString() : "";
+        return key || String(tasksModel.data(index, TaskManager.AbstractTasksModel.AppId) || "");
+    }
+
+    function openTaskKeys(): var {
+        const keys = [];
+        for (let row = 0; row < tasksModel.count; ++row) {
+            const key = taskKey(row);
+            if (key && keys.indexOf(key) < 0) {
+                keys.push(key);
+            }
+        }
+        return keys;
+    }
+
+    // The new order: the open buttons as they are now, and each program that isn't open
+    // right after the one it followed before.
+    function mergeTaskOrder(saved: var, open: var): var {
+        const after = {};          // key -> the programs that followed it, not open now
+        const first = [];          // not open, before every open one
+        let anchor = null;
+        for (const key of saved) {
+            if (open.indexOf(key) >= 0) {
+                anchor = key;
+            } else if (anchor === null) {
+                first.push(key);
+            } else {
+                (after[anchor] = after[anchor] || []).push(key);
+            }
+        }
+        let order = first.slice();
+        for (const key of open) {
+            order.push(key);
+            order = order.concat(after[key] || []);
+        }
+        return order.slice(0, 200);
+    }
+
+    function rememberTaskOrder(): void {
+        if (remembersTaskOrder) {
+            Plasmoid.configuration.taskOrder = mergeTaskOrder(Array.from(Plasmoid.configuration.taskOrder), openTaskKeys());
+        }
+    }
+
+    // Where the button of `key` goes among the others: after the nearest one it came after
+    // before, else before the nearest one it came before. -1: leave it.
+    function rememberedRow(row: int, key: string): int {
+        const saved = Array.from(Plasmoid.configuration.taskOrder);
+        const pos = saved.indexOf(key);
+        if (pos < 0) {
+            return -1;
+        }
+        const others = [];
+        for (let r = 0; r < tasksModel.count; ++r) {
+            if (r !== row) {
+                others.push(saved.indexOf(taskKey(r)));
+            }
+        }
+        let target = -1;
+        for (let i = others.length - 1; i >= 0 && target < 0; --i) {
+            if (others[i] >= 0 && others[i] < pos) {
+                target = i + 1;
+            }
+        }
+        for (let i = 0; i < others.length && target < 0; ++i) {
+            if (others[i] > pos) {
+                target = i;
+            }
+        }
+        return target;
+    }
+
+    // The nearest place the model allows: with separate launchers, pinned buttons stay
+    // together at the start and windows come after them
+    function allowedRow(row: int, target: int): int {
+        const isLauncher = tasksModel.data(tasksModel.makeModelIndex(row), TaskManager.AbstractTasksModel.IsLauncher);
+        return isLauncher ? Math.min(target, tasksModel.launcherCount - 1)
+                          : Math.max(target, tasksModel.launcherCount);
+    }
+
+    function restoreTaskPlace(key: string): void {
+        if (!remembersTaskOrder) {
+            return;
+        }
+        for (let row = 0; row < tasksModel.count; ++row) {
+            if (taskKey(row) === key) {
+                const target = rememberedRow(row, key);
+                if (target >= 0 && target !== row && !tasksModel.move(row, target)
+                        && tasksModel.separateLaunchers) {
+                    const near = allowedRow(row, target);
+                    if (near !== row) {
+                        tasksModel.move(row, near);
+                    }
+                }
+                return;
+            }
+        }
+    }
+
+    // New buttons are placed once the model has settled (a startup turning into its window)
+    property var tasksToPlace: []
+    Timer {
+        id: placeTasksTimer
+        interval: 50
+        onTriggered: {
+            const keys = tasks.tasksToPlace;
+            tasks.tasksToPlace = [];
+            keys.forEach(key => tasks.restoreTaskPlace(key));
+        }
+    }
+    Connections {
+        target: tasksModel
+        function onRowsInserted(parent, first: int, last: int): void {
+            if (!tasks.remembersTaskOrder || parent.valid) {
+                return;
+            }
+            for (let row = first; row <= last; ++row) {
+                const key = tasks.taskKey(row);
+                if (key && tasks.tasksToPlace.indexOf(key) < 0) {
+                    tasks.tasksToPlace.push(key);
+                }
+            }
+            placeTasksTimer.restart();
         }
     }
 

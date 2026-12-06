@@ -86,8 +86,8 @@ DropArea {
                 if (tasks.groupDialog) {
                     tasksModel.move(tasks.dragSource.index, insertAt,
                         tasksModel.makeModelIndex(tasks.groupDialog.visualParent.index));
-                } else {
-                    tasksModel.move(tasks.dragSource.index, insertAt);
+                } else if (tasksModel.move(tasks.dragSource.index, insertAt)) {
+                    tasks.rememberTaskOrder();       // VictoriOS
                 }
 
                 ignoredItem = above;

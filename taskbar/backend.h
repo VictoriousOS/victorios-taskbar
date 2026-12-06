@@ -18,6 +18,7 @@
 #include "kactivitymanagerd_plugins_settings.h"
 
 class QAction;
+class QMenu;
 class QActionGroup;
 class QQuickItem;
 class QQuickWindow;
@@ -52,6 +53,9 @@ public:
     Q_INVOKABLE QVariantList placesActions(const QUrl &launcherUrl, bool showAllPlaces, QObject *parent);
     Q_INVOKABLE QVariantList recentDocumentActions(const QUrl &launcherUrl, QObject *parent);
     Q_INVOKABLE void setActionGroup(QAction *action) const;
+    // VictoriOS: a submenu of these actions (PlasmaCore.Action), for an action's `menu`
+    // (QML can't make a QMenu); it goes when `owner` does
+    Q_INVOKABLE QMenu *actionMenu(const QVariantList &actions, QObject *owner) const;
 
     Q_INVOKABLE QRect globalRect(QQuickItem *item) const;
 

@@ -462,6 +462,20 @@ void Backend::setActionGroup(QAction *action) const
     }
 }
 
+QMenu *Backend::actionMenu(const QVariantList &actions, QObject *owner) const
+{
+    auto *menu = new QMenu();
+    for (const QVariant &v : actions) {
+        if (auto *action = qobject_cast<QAction *>(v.value<QObject *>())) {
+            menu->addAction(action);
+        }
+    }
+    if (owner) {
+        connect(owner, &QObject::destroyed, menu, &QObject::deleteLater);
+    }
+    return menu;
+}
+
 QRect Backend::globalRect(QQuickItem *item) const
 {
     if (!item || !item->window()) {

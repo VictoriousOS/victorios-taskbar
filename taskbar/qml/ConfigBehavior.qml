@@ -26,6 +26,7 @@ KCMUtils.SimpleKCM {
     property int cfg_sortingStrategy
     property alias cfg_separateLaunchers: separateLaunchers.checked
     property alias cfg_hideLauncherOnStart: hideLauncherOnStart.checked
+    property alias cfg_rememberTaskOrder: rememberTaskOrder.checked
     property alias cfg_middleClickAction: middleClickAction.currentIndex
     property alias cfg_wheelEnabled: wheelEnabled.currentIndex
     property alias cfg_wheelSkipMinimized: wheelSkipMinimized.checked
@@ -163,6 +164,13 @@ KCMUtils.SimpleKCM {
             id: separateLaunchers
             visible: ((Plasmoid.configuration.combineButtons !== 0))
             text: i18nc("@option:check configure task sorting", "Keep launchers separate")
+            enabled: sortingStrategy.currentValue === TaskManager.TasksModel.SortManual
+        }
+
+        // VictoriOS: a program opened again goes back where its button was dragged to
+        QQC2.CheckBox {
+            id: rememberTaskOrder
+            text: i18nc("@option:check configure task sorting", "Remember where each program's button goes")
             enabled: sortingStrategy.currentValue === TaskManager.TasksModel.SortManual
         }
 

@@ -63,6 +63,8 @@ else
         # the order after a restart
         kill "$shell"; wait "$shell" 2>/dev/null
         start_shell "$LOG/plasmashell-again.log"
+        # (the icons may be laid out a little after plasmashell answers)
+        wait_for 30 grep -q "geometry visible:" "$LOG/plasmashell-again.log"
         firstid=$(grep "geometry visible:" "$LOG/plasmashell-again.log" | awk '{ print $(NF-3), $3 }' \
             | sort -n | head -1 | awk '{ print $2 }' | sed 's/^visible://')
         [ "$firstid" = "$icon" ] && ok "after a restart: $icon is still the first icon" \

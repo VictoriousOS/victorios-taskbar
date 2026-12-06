@@ -21,9 +21,10 @@ import org.kde.plasma.plasma5support as P5Support
 import org.kde.taskmanager as TaskManager
 
 Item {
-    id: menu
+    id: root
 
     required property var tasksModel
+    required property var backend
 
     readonly property var panelApplets: Plasmoid.containment ? Plasmoid.containment.applets : []
     function applet(plugin: string): var {
@@ -100,60 +101,67 @@ Item {
         }
     }
 
+    // Search > Hidden / Show search icon / Show search box (a submenu, as on Windows 10)
+    readonly property list<QtObject> searchActions: [
+        PlasmaCore.Action {
+            text: i18nc("@action:inmenu taskbar menu, Search submenu", "Hidden")
+            checkable: true
+            checked: root.searchMode === "hidden"
+            onTriggered: root.setSearch("hidden")
+        },
+        PlasmaCore.Action {
+            text: i18nc("@action:inmenu taskbar menu, Search submenu", "Show search icon")
+            checkable: true
+            checked: root.searchMode === "icon"
+            onTriggered: root.setSearch("icon")
+        },
+        PlasmaCore.Action {
+            text: i18nc("@action:inmenu taskbar menu, Search submenu", "Show search box")
+            checkable: true
+            checked: root.searchMode === "box"
+            onTriggered: root.setSearch("box")
+        }
+    ]
+    readonly property var searchMenu: backend ? backend.actionMenu(Array.from(searchActions), root) : null
+
     readonly property list<QtObject> actions: [
         PlasmaCore.Action {
-            text: i18nc("@action:inmenu taskbar menu", "Search: hidden")
+            text: i18nc("@action:inmenu taskbar menu", "Search")
             icon.name: "search"
-            checkable: true
-            checked: menu.searchMode === "hidden"
-            onTriggered: menu.setSearch("hidden")
-        },
-        PlasmaCore.Action {
-            text: i18nc("@action:inmenu taskbar menu", "Search: show search icon")
-            icon.name: "search"
-            checkable: true
-            checked: menu.searchMode === "icon"
-            onTriggered: menu.setSearch("icon")
-        },
-        PlasmaCore.Action {
-            text: i18nc("@action:inmenu taskbar menu", "Search: show search box")
-            icon.name: "search"
-            checkable: true
-            checked: menu.searchMode === "box"
-            onTriggered: menu.setSearch("box")
+            menu: root.searchMenu
         },
         PlasmaCore.Action {
             text: i18nc("@action:inmenu taskbar menu", "Show Task View button")
             checkable: true
-            checked: menu.taskViewShown
-            onTriggered: menu.setTaskView(!menu.taskViewShown)
+            checked: root.taskViewShown
+            onTriggered: root.setTaskView(!root.taskViewShown)
         },
         PlasmaCore.Action { isSeparator: true },
         PlasmaCore.Action {
             text: i18nc("@action:inmenu taskbar menu", "Cascade windows")
             icon.name: "window-duplicate"
-            onTriggered: menu.arrange("cascade")
+            onTriggered: root.arrange("cascade")
         },
         PlasmaCore.Action {
             text: i18nc("@action:inmenu taskbar menu", "Show windows stacked")
             icon.name: "view-split-top-bottom"
-            onTriggered: menu.arrange("stacked")
+            onTriggered: root.arrange("stacked")
         },
         PlasmaCore.Action {
             text: i18nc("@action:inmenu taskbar menu", "Show windows side by side")
             icon.name: "view-split-left-right"
-            onTriggered: menu.arrange("side-by-side")
+            onTriggered: root.arrange("side-by-side")
         },
         PlasmaCore.Action {
             text: i18nc("@action:inmenu taskbar menu", "Show the desktop")
             icon.name: "user-desktop"
-            onTriggered: menu.kwinShortcut("Show Desktop")
+            onTriggered: root.kwinShortcut("Show Desktop")
         },
         PlasmaCore.Action { isSeparator: true },
         PlasmaCore.Action {
             text: i18nc("@action:inmenu taskbar menu", "Task Manager")
             icon.name: "utilities-system-monitor"
-            onTriggered: menu.run("sh -c 'command -v plasma-systemmonitor >/dev/null && exec plasma-systemmonitor || exec ksysguard'")
+            onTriggered: root.run("sh -c 'command -v plasma-systemmonitor >/dev/null && exec plasma-systemmonitor || exec ksysguard'")
         },
         PlasmaCore.Action { isSeparator: true },
         PlasmaCore.Action {
@@ -161,7 +169,7 @@ Item {
             icon.name: "object-locked"
             checkable: true
             checked: Plasmoid.immutable
-            onTriggered: menu.panelScript("locked = !locked;")
+            onTriggered: root.panelScript("locked = !locked;")
         },
         PlasmaCore.Action {
             text: i18nc("@action:inmenu taskbar menu", "Taskbar settings")

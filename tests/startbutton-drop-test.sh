@@ -66,6 +66,9 @@ win=$(xdotool search --pid "$pw" 2>/dev/null | while read -r w; do
     [ "$WIDTH" -gt 20 ] && [ "$HEIGHT" -gt 20 ] && { echo "$w"; break; }
 done)
 [ -n "$win" ] || fail "no Start button window"
+# clear of the drag source (KWin may have put it under that window)
+xdotool windowmove "$win" 80 80
+sleep 1
 eval "$(xdotool getwindowgeometry --shell "$win")"
 bx=$((X + WIDTH / 2)); by=$((Y + HEIGHT / 2))
 [ -s /tmp/drag-source.pos ] || fail "no drag source window"

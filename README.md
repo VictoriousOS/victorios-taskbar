@@ -38,7 +38,7 @@ None of Plasma's system tray, digital clock or notifications widgets is in these
   - an app with several windows: *Cascade windows, Show windows stacked, Show windows side by side* (KWin arranges them through [`libexec/arrange`](libexec/arrange)), then *Restore all windows, Minimize all windows, Close all windows*;
   - a pinned app that isn't running: the shortcut's menu (*Open, Open file location, Unpin from taskbar*).
 - **Right-click on an empty part of the taskbar** opens Windows 10's taskbar menu ([`TaskbarMenu.qml`](taskbar/qml/TaskbarMenu.qml)):
-  - *Search: hidden / show search icon / show search box*, and *Show Task View button*: these add, change or remove those widgets on the panel, through Plasma's panel scripting;
+  - *Search ›* (*Hidden, Show search icon, Show search box*), a submenu as on Windows 10, and *Show Task View button*: these add, change or remove those widgets on the panel, through Plasma's panel scripting;
   - *Cascade windows, Show windows stacked, Show windows side by side* (every window that isn't minimized), *Show the desktop*;
   - *Task Manager* (System Monitor);
   - *Lock the taskbar* (Plasma's panel lock) and *Taskbar settings*;
@@ -48,6 +48,7 @@ None of Plasma's system tray, digital clock or notifications widgets is in these
   - A middle click or Shift+click opens a new window.
   - Clicking the active app minimizes it.
 - **Pinned by default:** File Explorer (the default file manager), the browser and Discover.
+- **Buttons stay where you put them:** the taskbar remembers the order of programs, pinned or not, open or not. A program you dragged somewhere opens there again, between the same neighbours, after it was closed (*Remember where each program's button goes* in the taskbar's settings, under Behavior; on by default, with manual sorting).
 
 ### The notification area
 

@@ -23,7 +23,7 @@ sh build-deb.sh /tmp/dist >/tmp/build.log 2>&1 || { tail -40 /tmp/build.log; fai
 
 step "install with Plasma"
 apt-get install -y -qq /tmp/dist/victorios-taskbar_*_amd64.deb plasma-workspace plasma-desktop kwin-x11 \
-    xvfb xauth x11-apps x11-utils xdotool imagemagick dbus-x11 libnotify-bin breeze-icon-theme fonts-noto-core locales \
+    xvfb xauth x11-apps x11-utils xterm xdotool imagemagick dbus-x11 libnotify-bin breeze-icon-theme fonts-noto-core locales \
     python3-gi gir1.2-gtk-3.0 \
     >/tmp/apt.log 2>&1 || { tail -30 /tmp/apt.log; fail "install"; }
 locale-gen en_US.UTF-8 >/dev/null 2>&1 || true
@@ -120,11 +120,11 @@ run_session() {   # layout name [dark] [drag]
         dbus-run-session sh "$HERE/tests/session-test.sh" "$@" >/tmp/session-$2.log 2>&1 || bad=1
     grep -E "^(FAIL|ok|panel)" /tmp/session-$2.log || tail -20 /tmp/session-$2.log
 }
-run_session windows10 windows10 drag
+run_session windows10 windows10 drag order menu
 run_session windows10 windows10-dark dark
 run_session windows11 windows11
 run_session windows7 windows7
-run_session windows98 windows98
+run_session windows98 windows98 order
 [ "$bad" = 0 ] || fail "the Plasma sessions"
 
 printf '\nALL OK\n'

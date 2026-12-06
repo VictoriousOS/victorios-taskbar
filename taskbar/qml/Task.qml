@@ -270,14 +270,18 @@ PlasmaCore.ToolTipArea {
     Keys.onDownPressed: event => Keys.rightPressed(event)
     Keys.onLeftPressed: event => {
         if (!inPopup && (event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier)) {
-            tasksModel.move(task.index, task.index - 1);
+            if (tasksModel.move(task.index, task.index - 1)) {
+                tasksRoot.rememberTaskOrder();       // VictoriOS
+            }
         } else {
             event.accepted = false;
         }
     }
     Keys.onRightPressed: event => {
         if (!inPopup && (event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier)) {
-            tasksModel.move(task.index, task.index + 1);
+            if (tasksModel.move(task.index, task.index + 1)) {
+                tasksRoot.rememberTaskOrder();       // VictoriOS
+            }
         } else {
             event.accepted = false;
         }

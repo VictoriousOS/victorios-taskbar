@@ -66,6 +66,14 @@
       <label>Whether launcher tasks are sorted separately at the left side of the widget or can be mixed with other tasks.</label>
       <default>true</default>
     </entry>
+    <entry name="rememberTaskOrder" type="Bool">
+      <label>VictoriOS: with manual sorting, a program opened again goes back to where its button was moved to, among the other open programs.</label>
+      <default>true</default>
+    </entry>
+    <entry name="taskOrder" type="StringList">
+      <label>VictoriOS: the remembered order of programs (launcher URLs or app ids), open or not.</label>
+      <default></default>
+    </entry>
     <entry name="hideLauncherOnStart" type="Bool">
       <label>Whether launcher tasks should be hidden when their application is launched.</label>
       <default>true</default>
